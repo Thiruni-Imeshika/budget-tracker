@@ -89,7 +89,8 @@
     details { margin-top: 9px; padding: 10px 11px; border: 1px solid var(--border); border-radius: 11px; background: var(--card); }
     summary { cursor: pointer; color: #7dd3fc; font-weight: 700; font-size: 14px; }
     .nav { position: fixed; z-index: 4; bottom: 0; left: 50%; transform: translateX(-50%); width: min(100%, 760px); height: 64px; display: grid; grid-template-columns: repeat(3, 1fr); background: #111827f5; border-top: 1px solid var(--border); }
-    .nav button { border: 0; background: transparent; color: var(--muted); font-weight: 700; }
+    .nav button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border: 0; background: transparent; color: var(--muted); font-weight: 700; }
+    .nav-icon { font-size: 19px; line-height: 1; }
     .nav button.active { color: var(--cyan); background: linear-gradient(180deg, #38bdf822, transparent); }
     .bar-row { display: grid; grid-template-columns: minmax(70px, 1fr) 3fr auto; align-items: center; gap: 8px; margin: 10px 0; font-size: 13px; }
     .bar-track { height: 12px; overflow: hidden; border-radius: 99px; background: #080d17; }
@@ -343,9 +344,9 @@
     </main>
   </div>
   <nav class="nav" aria-label="Main navigation">
-    <button class="active" data-tab="home" type="button">Home</button>
-    <button data-tab="charts" type="button">Charts</button>
-    <button data-tab="more" type="button">More</button>
+    <button class="active" data-tab="home" type="button"><span class="nav-icon" aria-hidden="true">&#127968;</span>Home</button>
+    <button data-tab="charts" type="button"><span class="nav-icon" aria-hidden="true">&#128202;</span>Charts</button>
+    <button data-tab="more" type="button"><span class="nav-icon" aria-hidden="true">&#9881;&#65039;</span>More</button>
   </nav>
 </body>
 </html>
