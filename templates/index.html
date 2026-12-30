@@ -1,0 +1,957 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate, max-age=0">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
+    <title>Budget Tracker</title>
+    <link rel="manifest" href="/static/manifest.json">
+    <meta name="theme-color" content="#111827">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --bg: #070b14;
+            --surface: #111827;
+            --card: #172033;
+            --border: #2b3a55;
+            --text: #f8fafc;
+            --muted: #a5b4cf;
+            --blue: #2563eb;
+            --blue-bright: #38bdf8;
+            --green: #10b981;
+            --red: #fb7185;
+            --amber: #fbbf24;
+            --purple: #a855f7;
+            --cyan: #22d3ee;
+        }
+
+        * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; }
+
+        body {
+            margin: 0;
+            background:
+                radial-gradient(circle at 15% 0%, rgba(56, 189, 248, 0.16), transparent 45%),
+                radial-gradient(circle at 90% 10%, rgba(168, 85, 247, 0.16), transparent 45%),
+                #050811;
+            color: var(--text);
+            display: flex;
+            justify-content: center;
+            min-height: 100vh;
+            font-size: 16px;
+        }
+
+        .phone-frame {
+            width: 100%;
+            max-width: 440px;
+            min-height: 100vh;
+            background: linear-gradient(180deg, #0b1120 0%, #070b14 100%);
+            padding-bottom: 78px;
+            box-shadow: 0 0 50px rgba(0, 0, 0, 0.55);
+        }
+
+        .topbar {
+            padding: 15px 16px;
+            background: linear-gradient(135deg, rgba(37, 99, 235, 0.28), rgba(124, 58, 237, 0.22)), var(--surface);
+            border-bottom: 1px solid rgba(125, 211, 252, 0.22);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            backdrop-filter: blur(10px);
+        }
+
+        .topbar-title {
+            font-size: 21px;
+            font-weight: 800;
+            background: linear-gradient(90deg, #f8fafc, #7dd3fc, #d8b4fe);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .bal-pill {
+            background: linear-gradient(135deg, rgba(16, 185, 129, 0.22), rgba(56, 189, 248, 0.22));
+            border: 1px solid rgba(56, 189, 248, 0.5);
+            color: #bae6fd;
+            padding: 6px 12px;
+            border-radius: 999px;
+            font-size: 13px;
+            font-weight: 700;
+        }
+
+        .box {
+            margin: 11px 14px;
+            background: linear-gradient(160deg, rgba(23, 32, 51, 0.92), rgba(17, 24, 39, 0.96));
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 14px;
+        }
+
+        .box-title { font-size: 17px; font-weight: 700; margin: 0 0 4px; }
+        .field-label { display: block; font-size: 11.5px; font-weight: 700; color: #bae6fd; margin-bottom: 4px; }
+
+        .alert-bar { margin: 11px 14px 0; padding: 12px 14px; border-radius: 14px; font-size: 14px; font-weight: 700; display: block; text-decoration: none; }
+        .alert-ok { background: linear-gradient(135deg, rgba(16, 185, 129, 0.22), rgba(6, 182, 212, 0.14)); border: 1px solid rgba(16, 185, 129, 0.5); color: #a7f3d0; }
+        .alert-warning { background: linear-gradient(135deg, rgba(245, 158, 11, 0.24), rgba(251, 113, 133, 0.14)); border: 1px solid rgba(251, 191, 36, 0.55); color: #fde68a; }
+        .alert-danger { background: linear-gradient(135deg, rgba(239, 68, 68, 0.28), rgba(190, 24, 93, 0.2)); border: 1px solid rgba(251, 113, 133, 0.65); color: #fecdd3; }
+
+        .progress-track { width: 100%; height: 10px; background: rgba(7, 11, 20, 0.75); border-radius: 999px; overflow: hidden; margin-top: 8px; }
+        .progress-fill { height: 100%; border-radius: 999px; transition: width 0.25s ease; }
+
+        .row-flex { display: flex; gap: 8px; align-items: center; }
+        .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+        .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+
+        input, select {
+            width: 100%;
+            background: var(--card);
+            border: 1px solid var(--border);
+            color: var(--text);
+            border-radius: 10px;
+            padding: 10px;
+            font-size: 15px;
+            outline: none;
+        }
+        input:focus, select:focus { border-color: var(--blue-bright); box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.15); }
+        input[type="number"]::-webkit-outer-spin-button, input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+        input[type="number"] { -moz-appearance: textfield; }
+        input[type="checkbox"] { width: auto; padding: 0; }
+
+        button, .btn-link { border: none; border-radius: 10px; padding: 9px 10px; font-size: 13px; font-weight: 700; cursor: pointer; text-decoration: none; display: inline-block; text-align: center; }
+        .btn-blue { background: linear-gradient(135deg, #2563eb, #06b6d4); color: #fff; }
+        .btn-green { background: linear-gradient(135deg, #059669, #34d399); color: #052e16; }
+        .btn-purple { background: linear-gradient(135deg, #7c3aed, #ec4899); color: #fff; }
+        .btn-danger { background: rgba(251, 113, 133, 0.14); color: #fecdd3; border: 1px solid rgba(251, 113, 133, 0.55); }
+        .btn-muted { background: var(--card); color: var(--text); border: 1px solid var(--border); }
+        .btn-report { background: linear-gradient(135deg, #1d4ed8, #7c3aed); color: #fff; font-size: 14px; padding: 11px 14px; width: 100%; }
+
+        .chip { background: var(--card); color: var(--muted); border: 1px solid var(--border); border-radius: 999px; padding: 6px 11px; font-size: 12px; font-weight: 700; text-decoration: none; cursor: pointer; }
+        .chip.active { background: linear-gradient(135deg, rgba(56, 189, 248, 0.25), rgba(168, 85, 247, 0.25)); border-color: #7dd3fc; color: #f0f9ff; }
+
+        .mini-card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 10px; text-decoration: none; color: var(--text); display: block; }
+        .acc-cash { border-left: 4px solid #10b981; background: linear-gradient(135deg, rgba(16, 185, 129, 0.14), var(--card)); }
+        .acc-bank { border-left: 4px solid #38bdf8; background: linear-gradient(135deg, rgba(56, 189, 248, 0.14), var(--card)); }
+        .acc-card { border-left: 4px solid #f59e0b; background: linear-gradient(135deg, rgba(245, 158, 11, 0.14), var(--card)); }
+        .acc-savings { border-left: 4px solid #a855f7; background: linear-gradient(135deg, rgba(168, 85, 247, 0.16), var(--card)); }
+
+        .mini-label { font-size: 12px; color: var(--muted); }
+        .mini-val { font-size: 15px; font-weight: 700; margin-top: 3px; }
+
+        .amount-big {
+            font-size: 32px;
+            font-weight: 800;
+            text-align: center;
+            padding: 10px;
+            background: linear-gradient(135deg, rgba(37, 99, 235, 0.14), rgba(168, 85, 247, 0.14));
+            border: 1px solid rgba(125, 211, 252, 0.35);
+            border-radius: 12px;
+            margin: 8px 0 6px;
+            color: #e0f2fe;
+        }
+
+        .cat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 10px 0; }
+        .cat-tile { background: var(--card); border: 1.5px solid var(--border); border-radius: 12px; padding: 11px 6px; color: var(--text); cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 14px; font-weight: 600; }
+        .cat-tile.selected { border-color: var(--cyan); background: linear-gradient(135deg, rgba(56, 189, 248, 0.24), rgba(168, 85, 247, 0.22)); }
+
+        .tx-item { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 11px 12px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; gap: 8px; }
+        .tx-item.dup { border-color: rgba(251, 191, 36, 0.65); box-shadow: inset 3px 0 0 #fbbf24; }
+        .type-badge { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; }
+        .badge-income { background: rgba(16, 185, 129, 0.22); color: #6ee7b7; }
+        .badge-expense { background: rgba(251, 113, 133, 0.22); color: #fda4af; }
+        .badge-transfer { background: rgba(168, 85, 247, 0.24); color: #e9d5ff; }
+        .badge-dup { background: rgba(251, 191, 36, 0.22); color: #fde68a; }
+
+        .summary-box { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 12px; font-size: 14px; line-height: 1.6; }
+        .summary-line { padding: 6px 0; border-bottom: 1px dashed var(--border); }
+        .summary-line:last-child { border-bottom: none; }
+
+        details.accordion { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; margin-bottom: 10px; }
+        details.accordion > summary { cursor: pointer; font-weight: 700; font-size: 14px; color: #7dd3fc; list-style: none; }
+
+        .small-muted { font-size: 12.5px; color: var(--muted); margin-top: 3px; }
+        .warn-text { font-size: 12px; color: #fde68a; margin-top: 5px; }
+        .action-links a { font-size: 13px; margin-left: 8px; text-decoration: none; font-weight: 600; }
+        .action-links .delete-form { display: inline; margin: 0; }
+        .action-links .delete-form button { margin-left: 8px; padding: 0; background: none; color: #fda4af; font-size: 13px; }
+        .hidden { display: none; }
+
+        .bottom-nav { position: fixed; bottom: 0; width: 100%; max-width: 440px; height: 64px; background: rgba(17, 24, 39, 0.95); backdrop-filter: blur(12px); border-top: 1px solid var(--border); display: grid; grid-template-columns: repeat(3, 1fr); }
+        .bottom-nav a { color: var(--muted); text-decoration: none; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; }
+        .bottom-nav a.active { color: #38bdf8; background: linear-gradient(180deg, rgba(56, 189, 248, 0.16), transparent); }
+    </style>
+</head>
+<body>
+<div class="phone-frame">
+
+    <datalist id="savedAccountTags">
+        {% for tag in saved_tags %}
+        <option value="{{ tag }}">
+        {% endfor %}
+    </datalist>
+
+    <div class="topbar">
+        <div class="topbar-title">Budget Tracker</div>
+        <div class="bal-pill">
+            {% if search_date %}Matched expenses: Rs. {{ "{:,.0f}".format(total_expense) }}{% else %}Balance: Rs. {{ "{:,.0f}".format(balance) }}{% endif %}
+        </div>
+    </div>
+
+    {% if tab == 'home' %}
+
+    {% if not has_transactions %}
+    <div class="box">
+        <div class="box-title">Start tracking your money</div>
+        <div class="small-muted">Add an expense, income, or transfer to see your activity and balance here. You can set your starting balances anytime in More.</div>
+        <button type="button" class="btn-blue" style="width:100%; margin-top:10px;" onclick="openAddForm()">Add your first transaction</button>
+    </div>
+    {% endif %}
+
+    <a href="/?tab=more#budget" class="alert-bar {% if alert_level == 'danger' %}alert-danger{% elif alert_level == 'warning' %}alert-warning{% else %}alert-ok{% endif %}">
+        <div>{{ alert_text }} <span style="font-size:12px; opacity:0.85;">(Tap to edit limit)</span></div>
+        <div class="progress-track">
+            <div class="progress-fill" style="width: {{ budget_percent }}%; background: {% if alert_level == 'danger' %}linear-gradient(90deg, #f43f5e, #fb7185){% elif alert_level == 'warning' %}linear-gradient(90deg, #f59e0b, #fbbf24){% else %}linear-gradient(90deg, #10b981, #22d3ee){% endif %};"></div>
+        </div>
+    </a>
+
+    {% if category_budget_rows %}
+    <div class="box">
+        <details class="accordion">
+            <summary>Category spending limits ({{ category_budget_rows|length }})</summary>
+            <div class="small-muted" style="margin:8px 0;">This month's expense totals</div>
+            {% for item in category_budget_rows %}
+            <div style="margin-bottom:10px;">
+                <div class="row-flex" style="justify-content:space-between;">
+                    <strong>{{ item["category"] }}</strong>
+                    <span>Rs. {{ "{:,.0f}".format(item["spent"]) }} / {{ "{:,.0f}".format(item["monthly_limit"]) }}</span>
+                </div>
+                <div class="progress-track">
+                    <div class="progress-fill" style="width:{{ item['percent'] }}%; background:{% if item['over_limit'] %}linear-gradient(90deg, #f43f5e, #fb7185){% else %}linear-gradient(90deg, #10b981, #22d3ee){% endif %};"></div>
+                </div>
+                <div class="small-muted">
+                    {% if item["over_limit"] %}Over by Rs. {{ "{:,.0f}".format(item["overspent"]) }}{% else %}Rs. {{ "{:,.0f}".format(item["remaining"]) }} remaining{% endif %}
+                </div>
+            </div>
+            {% endfor %}
+        </details>
+    </div>
+    {% endif %}
+
+    {% if savings_used_this_month > 0 %}
+    <div class="alert-bar alert-warning">
+        &#9888;&#65039; Heads up: Rs. {{ "{:,.0f}".format(savings_used_this_month) }} was taken from Savings this month. This changes the account balance but not your savings goal totals.
+    </div>
+    {% endif %}
+
+    <details class="accordion box">
+        <summary>Search entries</summary>
+        <form action="/" method="GET" class="row-flex">
+            <input type="hidden" name="tab" value="home">
+            <input type="hidden" name="view" value="{{ view }}">
+            <input type="hidden" name="category" value="{{ selected_cat }}">
+            <input type="text" name="search_date" value="{{ search_date }}" autocomplete="off" placeholder="Month, date, category, account, or note">
+            <button type="submit" class="btn-blue">Search</button>
+            {% if search_date or view != 'all' or selected_cat != 'all' %}
+            <a href="/?tab=home&view=all&category=all&report=0" class="btn-link btn-muted">Reset</a>
+            {% endif %}
+        </form>
+        <div class="row-flex" style="margin-top: 8px; justify-content: space-between;">
+            <span class="small-muted">
+                {% if search_hint %}{{ search_hint }}{% elif search_date %}Showing matches for: <strong>{{ search_date }}</strong>{% else %}Showing all entries{% endif %}
+            </span>
+        </div>
+    </details>
+
+    <div class="box">
+        <div class="grid-3">
+            <div class="mini-card" style="border-top: 3px solid var(--red);">
+                <div class="mini-label">Expense</div>
+                <div class="mini-val" style="color: var(--red);">Rs. {{ "{:,.0f}".format(total_expense) }}</div>
+            </div>
+            <div class="mini-card" style="border-top: 3px solid var(--green);">
+                <div class="mini-label">Income</div>
+                <div class="mini-val" style="color: var(--green);">Rs. {{ "{:,.0f}".format(total_income) }}</div>
+            </div>
+            <div class="mini-card" style="border-top: 3px solid var(--cyan);">
+                <div class="mini-label">{% if search_date and total_income == 0 %}Matched Exp{% elif search_date %}Matched Net{% else %}Balance{% endif %}</div>
+                <div class="mini-val" style="color: #7dd3fc;">Rs. {{ "{:,.0f}".format(total_expense if (search_date and total_income == 0) else balance) }}</div>
+            </div>
+        </div>
+
+        <details class="accordion" style="margin-top: 10px;">
+            <summary>Account balances <span class="small-muted">(optional)</span></summary>
+            <div class="small-muted" style="margin: 8px 0;">Current amounts include starting balances and the activity you record.</div>
+            <div class="grid-2">
+            {% for acc, amt in account_balances.items() %}
+            {% set acc_cls = 'acc-cash' if acc == 'Cash' else ('acc-bank' if acc == 'Bank' else ('acc-card' if acc == 'Card/Wallet' else 'acc-savings')) %}
+            <a href="/?tab=more#{% if acc == 'Savings' %}goals{% else %}opening-balances{% endif %}" class="mini-card {{ acc_cls }}">
+                <div class="mini-label">{{ acc }}{% if acc == 'Card/Wallet' and amt < 0 %} (Card Used / Due){% endif %}</div>
+                <div class="mini-val" style="{% if acc == 'Card/Wallet' and amt < 0 %}color: var(--red);{% endif %}">Rs. {{ "{:,.0f}".format(amt) }}</div>
+                <div class="small-muted">
+                    {% if acc == 'Savings' %}Goals: Rs. {{ "{:,.0f}".format(goals_total_saved) }} &bull; {% endif %}Opening: Rs. {{ "{:,.0f}".format(opening_balances.get(acc, 0)) }}
+                </div>
+            </a>
+            {% endfor %}
+            </div>
+        </details>
+    </div>
+
+    {% if editing_tx %}
+    <div class="box" style="border-color: var(--blue-bright);">
+        <div class="box-title">Edit Entry</div>
+        <form action="/update/{{ editing_tx['id'] }}" method="POST">
+            <div class="grid-2" style="margin-bottom: 8px;">
+                <div>
+                    <label class="field-label">Type</label>
+                    <select name="type" id="editType" onchange="toggleEditFields()">
+                        <option value="expense" {% if editing_tx["type"] == "expense" %}selected{% endif %}>Expense</option>
+                        <option value="income" {% if editing_tx["type"] == "income" %}selected{% endif %}>Income</option>
+                        <option value="transfer" {% if editing_tx["type"] == "transfer" %}selected{% endif %}>Transfer</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="field-label">From Account</label>
+                    <select name="account">
+                        {% for acc in accounts %}
+                        <option value="{{ acc }}" {% if editing_tx["account"].startswith(acc) %}selected{% endif %}>{{ acc }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+            <div class="grid-2" style="margin-bottom: 8px;">
+                <div>
+                    <label class="field-label">From Tag (e.g. BOC)</label>
+                    <input type="text" name="account_tag" list="savedAccountTags" placeholder="Match saved tag">
+                </div>
+                <div id="editToAccountWrap" class="{% if editing_tx['type'] != 'transfer' %}hidden{% endif %}">
+                    <label class="field-label">To Account</label>
+                    <select name="to_account">
+                        {% for acc in accounts %}
+                        <option value="{{ acc }}" {% if editing_tx["to_account"].startswith(acc) %}selected{% endif %}>{{ acc }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+            <div id="editToTagWrap" class="{% if editing_tx['type'] != 'transfer' %}hidden{% endif %}" style="margin-bottom: 8px;">
+                <label class="field-label">To Tag</label>
+                <input type="text" name="to_account_tag" list="savedAccountTags" placeholder="e.g. BOC">
+            </div>
+            <div class="grid-2" style="margin-bottom: 8px;">
+                <div>
+                    <label class="field-label">Category</label>
+                    <input type="text" name="category" value="{{ editing_tx['category'] }}" required>
+                </div>
+                <div>
+                    <label class="field-label">Amount (Rs.)</label>
+                    <input type="number" inputmode="decimal" step="0.01" name="amount" value="{{ editing_tx['amount'] }}" required>
+                </div>
+            </div>
+            <div class="grid-2" style="margin-bottom: 8px;">
+                <div>
+                    <label class="field-label">Date</label>
+                    <input type="date" name="tx_date" value="{{ editing_tx['tx_date'] }}" required>
+                </div>
+                <div>
+                    <label class="field-label">Remark</label>
+                    <input type="text" name="remark" value="{{ editing_tx['remark'] }}" placeholder="Remark">
+                </div>
+            </div>
+            <div class="row-flex">
+                <button type="submit" class="btn-green" style="flex:1;">Update</button>
+                <a href="/?tab=home&view={{ view }}" class="btn-link btn-muted">Cancel</a>
+            </div>
+        </form>
+    </div>
+    {% endif %}
+
+    <div class="box" id="quickEntry" style="padding: 10px 14px; border-color: rgba(56, 189, 248, 0.35);">
+        <div class="row-flex" style="justify-content: space-between;">
+            <div>
+                <div class="box-title" style="margin:0;">Quick Entry</div>
+                <div class="small-muted">Add expense, income, or transfer</div>
+            </div>
+            <button type="button" id="toggleAddBtn" class="btn-blue" onclick="toggleAddForm()">+ Add</button>
+        </div>
+    </div>
+
+    <form class="box hidden" id="addForm" action="/add" method="POST">
+        <input type="hidden" name="type" id="formType" value="expense">
+        <input type="hidden" name="category" id="formCategory" value="Food">
+
+        <div id="step1">
+            <div class="grid-3" style="margin-bottom: 10px;">
+                <button type="button" id="tabExpense" class="btn-blue" onclick="setFormType('expense')">Expense</button>
+                <button type="button" id="tabIncome" class="btn-muted" onclick="setFormType('income')">Income</button>
+                <button type="button" id="tabTransfer" class="btn-muted" onclick="setFormType('transfer')">Transfer</button>
+            </div>
+
+            <div class="box-title" style="text-align:center;" id="step1Heading">Expense Amount (1/3)</div>
+            <div class="small-muted hidden" id="transferHint" style="text-align:center; margin-bottom:8px;">
+                Tip: Match your saved tag (e.g. <strong>BOC</strong>) so <code>Bank (BOC)</code> stays grouped.
+            </div>
+
+            <div class="grid-2" style="margin-bottom: 8px;">
+                <div>
+                    <label class="field-label">Date</label>
+                    <input type="date" name="tx_date" value="{{ today_str }}" required>
+                </div>
+                <div>
+                    <label class="field-label">From Account</label>
+                    <select name="account" id="fromAccount" onchange="updateAccountTagHint(); updateToAccountTagHint();"></select>
+                </div>
+            </div>
+
+            <div id="accountTagWrap" class="hidden" style="margin-bottom: 8px;">
+                <label class="field-label">Account nickname (optional)</label>
+                <input type="text" name="account_tag" id="accountTag" list="savedAccountTags" placeholder="For example, BOC">
+            </div>
+
+            <div id="transferDestWrap" class="hidden" style="margin-bottom: 8px;">
+                <label class="field-label">Move to account</label>
+                <select name="to_account" id="toAccount" onchange="updateToAccountTagHint()">
+                    {% for acc in accounts %}
+                    <option value="{{ acc }}" {% if acc == 'Savings' %}selected{% endif %}>To: {{ acc }}</option>
+                    {% endfor %}
+                </select>
+                <div id="toAccountTagWrap" class="hidden" style="margin-top: 8px;">
+                    <label class="field-label">Destination Tag</label>
+                    <input type="text" name="to_account_tag" id="toAccountTag" list="savedAccountTags" placeholder="Destination Bank / Acc No / Card">
+                </div>
+                <div id="savingsGoalWrap" class="hidden" style="margin-top: 8px;">
+                    <div class="row-flex" style="justify-content: space-between; margin-bottom: 4px;">
+                        <span class="small-muted" id="savingsSourceLabel">Saving source: Auto (from account)</span>
+                        <button type="button" class="chip" onclick="toggleSavingsOverride()">Override</button>
+                    </div>
+                    <div id="savingsOverrideWrap" class="hidden" style="margin-bottom: 8px;">
+                        <select name="savings_source" id="savingsSourceSelect">
+                            <option value="">Auto (match From)</option>
+                            <option value="Bank">Savings (Bank)</option>
+                            <option value="Cash">Savings (Cash)</option>
+                        </select>
+                    </div>
+                    <label class="field-label">Savings Goal (optional)</label>
+                    <select name="goal_id" id="transferGoalSelect">
+                        <option value="">-- General Savings (No Goal) --</option>
+                        {% for g in savings_goals %}
+                        <option value="{{ g['id'] }}">{{ g["title"] }} (Rs. {{ "{:,.0f}".format(g["saved_amount"]) }} / {{ "{:,.0f}".format(g["target_amount"]) }})</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+
+            <input type="number" inputmode="decimal" step="0.01" min="0.01" name="amount" id="formAmount" class="amount-big" placeholder="0" required>
+            <div class="grid-4" style="margin-bottom: 10px;">
+                <button type="button" class="btn-muted" onclick="setQuickAmount(500)">+500</button>
+                <button type="button" class="btn-muted" onclick="setQuickAmount(1000)">+1,000</button>
+                <button type="button" class="btn-muted" onclick="setQuickAmount(2500)">+2,500</button>
+                <button type="button" class="btn-muted" onclick="setQuickAmount(5000)">+5,000</button>
+            </div>
+            <button type="button" class="btn-blue" style="width:100%;" onclick="handleStep1Next()">Continue</button>
+        </div>
+
+        <div id="step2" class="hidden">
+            <div class="box-title" style="text-align:center;">Select Category (2/3)</div>
+            <div class="cat-grid" id="catTiles"></div>
+            <button type="button" class="btn-blue" style="width:100%; margin-bottom:6px;" onclick="showStep(3)">Continue</button>
+            <button type="button" class="btn-muted" style="width:100%;" onclick="showStep(1)">Back</button>
+        </div>
+
+        <div id="step3" class="hidden">
+            <div class="box-title" style="text-align:center;" id="step3Heading">Add a note (optional)</div>
+            <div class="small-muted" id="step3Summary" style="text-align:center; margin-bottom:8px;"></div>
+            <input type="text" name="remark" id="formRemark" placeholder="Add a note if useful" style="margin-bottom: 10px;">
+            <button type="submit" class="btn-green" style="width:100%; margin-bottom:6px;">Save</button>
+            <button type="button" class="btn-muted" style="width:100%;" onclick="handleStep3Back()">Back</button>
+        </div>
+    </form>
+
+    <div class="box" id="transactionsSection">
+        <div class="row-flex" style="justify-content: space-between; margin-bottom: 8px; flex-wrap: wrap;">
+            <div class="box-title" style="margin:0;">{% if search_date %}Search Results{% else %}Transactions{% endif %} ({{ transactions|length }})</div>
+        </div>
+
+        <details class="accordion">
+            <summary>Filter transactions</summary>
+            {% if not search_date %}
+            <form method="GET" action="/" class="row-flex" style="margin: 10px 0;">
+                <input type="hidden" name="tab" value="home">
+                <input type="hidden" name="view" value="{{ view }}">
+                <input type="hidden" name="search_date" value="{{ search_date }}">
+                <label class="field-label" for="categoryFilter" style="margin:0; flex-shrink:0;">Category</label>
+                <select id="categoryFilter" name="category" onchange="this.form.submit()" style="padding: 6px 8px; font-size: 13px;">
+                    <option value="all">All categories</option>
+                    {% for cname in distinct_tx_cats %}
+                    <option value="{{ cname }}" {% if selected_cat == cname %}selected{% endif %}>{{ cname }}</option>
+                    {% endfor %}
+                    <option value="other_expense" {% if selected_cat == 'other_expense' %}selected{% endif %}>Other expenses</option>
+                    <option value="other_income" {% if selected_cat == 'other_income' %}selected{% endif %}>Other income</option>
+                </select>
+            </form>
+            <div class="row-flex" style="margin-bottom: 10px; flex-wrap: wrap;">
+                <a href="/?tab=home&view=all&category={{ selected_cat }}&search_date={{ search_date|urlencode }}" class="chip {% if view == 'all' %}active{% endif %}">All</a>
+                <a href="/?tab=home&view=expense&category={{ selected_cat }}&search_date={{ search_date|urlencode }}" class="chip {% if view == 'expense' %}active{% endif %}">Expenses</a>
+                <a href="/?tab=home&view=income&category={{ selected_cat }}&search_date={{ search_date|urlencode }}" class="chip {% if view == 'income' %}active{% endif %}">Income</a>
+                <a href="/?tab=home&view=transfer&category={{ selected_cat }}&search_date={{ search_date|urlencode }}" class="chip {% if view == 'transfer' %}active{% endif %}">Transfers</a>
+            </div>
+            {% else %}
+            <div class="small-muted" style="margin-top:8px;">Type and category filters are available when viewing all entries.</div>
+            {% endif %}
+        </details>
+
+        {% for t in transactions %}
+        {% set is_dup = t["id"] in dup_ids %}
+        <div class="tx-item {% if is_dup %}dup{% endif %}">
+            <div>
+                <div class="row-flex" style="gap: 6px; flex-wrap: wrap;">
+                    <span style="font-weight:700;">{{ t["category"] }}</span>
+                    <span class="type-badge badge-{{ t['type'] }}">{{ t["type"]|title }}</span>
+                    {% if is_dup %}<span class="type-badge badge-dup">Possible Dup</span>{% endif %}
+                </div>
+                <div class="small-muted">
+                    {% if t["type"] == 'transfer' %}{{ t["account"] }} &rarr; {{ t["to_account"] }} &bull; {{ t["tx_date"] }}{% else %}{{ t["account"] }} &bull; {{ t["tx_date"] }}{% endif %}
+                    {% if t["remark"] %} &bull; {{ t["remark"] }}{% endif %}
+                </div>
+            </div>
+            <div style="text-align:right; flex-shrink:0;">
+                <div style="font-weight:700; color: {% if t['type'] == 'income' %}var(--green){% elif t['type'] == 'transfer' %}#e9d5ff{% else %}var(--red){% endif %};">
+                    {% if t["type"] == 'income' %}+{% elif t['type'] == 'transfer' %}&harr;{% else %}-{% endif %} Rs. {{ "{:,.2f}".format(t["amount"]) }}
+                </div>
+                <div class="action-links">
+                    <a href="/?tab=home&edit_id={{ t['id'] }}&view={{ view }}&search_date={{ search_date|urlencode }}" style="color:#7dd3fc;">Edit</a>
+                    <form class="delete-form" action="/delete/{{ t['id'] }}" method="POST" onsubmit="return confirm('Delete this entry?')"><button type="submit">Delete</button></form>
+                </div>
+            </div>
+        </div>
+        {% else %}
+        {% if has_transactions %}
+        <div class="small-muted" style="text-align:center; margin: 12px 0;">No entries match these filters. Try changing or resetting them.</div>
+        <a href="/?tab=home&view=all&category=all&search_date=" class="btn-link btn-muted" style="width:100%;">Show all transactions</a>
+        {% else %}
+        <div class="small-muted" style="text-align:center; margin: 12px 0;">Your transactions will appear here after you add one.</div>
+        {% endif %}
+        {% endfor %}
+    </div>
+
+    <div class="box" id="reportSection">
+        <div class="grid-2">
+            <a href="/?tab=home&view={{ view }}&category={{ selected_cat }}&search_date={{ search_date|urlencode }}&report={{ '0' if show_report else '1' }}#reportSection" class="btn-link btn-report">
+                {{ 'Hide Summary Report' if show_report else 'Show Summary Report' }}
+            </a>
+            <a href="/export.csv" class="btn-link btn-report">Download CSV</a>
+        </div>
+        {% if show_report %}
+        <div style="margin-top: 12px;">
+            <div class="row-flex" style="justify-content: space-between; margin-bottom: 8px;">
+                <div class="box-title" style="margin:0;">Summary Report</div>
+                <button type="button" class="btn-green" style="padding: 6px 10px; font-size: 13px;" onclick="copySummary()">&#128203; Copy</button>
+            </div>
+            <div class="summary-box" id="readableSummary">
+                <div><strong>Filter:</strong> {{ search_hint or search_date or 'All Entries' }}</div>
+                <div style="color: var(--green);"><strong>Total Income:</strong> Rs. {{ "{:,.2f}".format(total_income) }}</div>
+                <div style="color: var(--red);"><strong>Total Expense:</strong> Rs. {{ "{:,.2f}".format(total_expense) }}</div>
+                <div style="color: #7dd3fc;"><strong>Balance:</strong> Rs. {{ "{:,.2f}".format(balance) }}</div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    {% elif tab == 'charts' %}
+
+    <div class="box">
+        <div class="grid-2" style="margin-bottom: 12px;">
+            <a href="/?tab=charts&view=expense&search_date={{ search_date|urlencode }}" class="btn-link {% if view != 'income' %}btn-blue{% else %}btn-muted{% endif %}">Expense Chart</a>
+            <a href="/?tab=charts&view=income&search_date={{ search_date|urlencode }}" class="btn-link {% if view == 'income' %}btn-green{% else %}btn-muted{% endif %}">Income Chart</a>
+        </div>
+        <div class="box-title">{{ 'Income by Category' if view == 'income' else 'Expense by Category' }}</div>
+        {% set rows_data = income_by_cat if view == 'income' else expense_by_cat %}
+        <div style="height: {{ 150 if rows_data|length <= 1 else 280 }}px;">
+            <canvas id="catChart"></canvas>
+        </div>
+    </div>
+
+    <div class="box">
+        <div class="box-title">Category Totals</div>
+        {% set palette = ['#38bdf8', '#a855f7', '#10b981', '#fbbf24', '#fb7185', '#22d3ee', '#f97316'] %}
+        {% for row in rows_data %}
+        {% set dot_color = palette[loop.index0 % palette|length] %}
+        <div class="tx-item" style="border-left: 4px solid {{ dot_color }};">
+            <strong>{{ row["category"] }}</strong>
+            <strong style="color: {{ dot_color }};">Rs. {{ "{:,.0f}".format(row["total_amt"]) }}</strong>
+        </div>
+        {% else %}
+        <div class="small-muted">No chart data available.</div>
+        {% endfor %}
+    </div>
+
+    {% else %}
+
+    <div class="box" id="budget">
+        <div class="box-title">Monthly spending limit</div>
+        <div class="small-muted" style="margin-bottom:8px;">Get a warning when your expenses approach this amount.</div>
+        <form action="/set-budget" method="POST" class="row-flex">
+            <input type="number" inputmode="decimal" step="100" name="monthly_limit" value="{{ '{:g}'.format(monthly_limit) }}" required>
+            <button type="submit" class="btn-blue">Save</button>
+        </form>
+    </div>
+
+    <div class="box" id="category-budgets">
+        <div class="box-title">Category spending limits</div>
+        <div class="small-muted" style="margin-bottom:8px;">Set a monthly expense limit for a category. Existing limits are updated if you choose that category again.</div>
+        <details class="accordion">
+            <summary>+ Add or update a limit</summary>
+            <form action="/set-category-budget" method="POST" style="margin-top:10px;">
+                <div class="grid-2" style="margin-bottom:8px;">
+                    <select name="category" required>
+                        <option value="">Choose category</option>
+                        {% for cname, cicon in expense_cats %}
+                        <option value="{{ cname }}">{{ cicon }} {{ cname }}</option>
+                        {% endfor %}
+                    </select>
+                    <input type="number" inputmode="decimal" step="0.01" min="0.01" name="monthly_limit" placeholder="Limit (Rs.)" required>
+                </div>
+                <button type="submit" class="btn-blue" style="width:100%;">Save limit</button>
+            </form>
+        </details>
+        {% for item in category_budget_rows %}
+        <div class="tx-item">
+            <div style="flex:1;">
+                <strong>{{ item["category"] }}</strong>
+                <div class="small-muted">
+                    Rs. {{ "{:,.0f}".format(item["spent"]) }} / Rs. {{ "{:,.0f}".format(item["monthly_limit"]) }}
+                    {% if item["over_limit"] %}&bull; Over by Rs. {{ "{:,.0f}".format(item["overspent"]) }}{% else %}&bull; Rs. {{ "{:,.0f}".format(item["remaining"]) }} left{% endif %}
+                </div>
+                <div class="progress-track"><div class="progress-fill" style="width:{{ item['percent'] }}%; background:{% if item['over_limit'] %}linear-gradient(90deg, #f43f5e, #fb7185){% else %}linear-gradient(90deg, #10b981, #22d3ee){% endif %};"></div></div>
+            </div>
+            <form class="delete-form" action="/delete-category-budget" method="POST" onsubmit="return confirm('Remove this category limit?')">
+                <input type="hidden" name="category" value="{{ item['category'] }}">
+                <button type="submit" class="btn-muted">Remove</button>
+            </form>
+        </div>
+        {% else %}
+        <div class="small-muted">No category limits set yet.</div>
+        {% endfor %}
+    </div>
+
+    <div class="box" id="opening-balances">
+        <div class="box-title">Starting balances</div>
+        <div class="small-muted" style="margin-bottom:8px;">
+            Enter what you had in each account when you started using the tracker. Use a negative amount for card debt.
+        </div>
+        <form action="/set-opening-balances" method="POST">
+            <input type="hidden" name="tab" value="more">
+            <div class="grid-2" style="margin-bottom: 8px;">
+                <div>
+                    <label class="field-label">Cash (Rs.)</label>
+                    <input type="number" inputmode="decimal" step="0.01" name="opening_cash" value="{{ '{:g}'.format(opening_balances['Cash'] if opening_balances else 0) }}" required>
+                </div>
+                <div>
+                    <label class="field-label">Bank (Rs.)</label>
+                    <input type="number" inputmode="decimal" step="0.01" name="opening_bank" value="{{ '{:g}'.format(opening_balances['Bank'] if opening_balances else 0) }}" required>
+                </div>
+            </div>
+            <div class="grid-2" style="margin-bottom: 8px;">
+                <div>
+                    <label class="field-label">Card / Wallet (Rs.)</label>
+                    <input type="number" inputmode="decimal" step="0.01" name="opening_card" value="{{ '{:g}'.format(opening_balances['Card/Wallet'] if opening_balances else 0) }}" required>
+                </div>
+                <div>
+                    <label class="field-label">Savings (Rs.)</label>
+                    <input type="number" inputmode="decimal" step="0.01" name="opening_savings" value="{{ '{:g}'.format(opening_balances['Savings'] if opening_balances else 0) }}" required>
+                </div>
+            </div>
+            <button type="submit" class="btn-blue" style="width:100%;">Save Opening Balances</button>
+        </form>
+    </div>
+
+    <div class="box" id="categories">
+        <div class="box-title">Custom Categories</div>
+        <details class="accordion">
+            <summary>+ Add Custom Category</summary>
+            <form action="/add-category" method="POST" class="row-flex" style="margin-top: 10px;">
+                <select name="cat_type" style="width: 115px; flex-shrink: 0;">
+                    <option value="expense">Expense</option>
+                    <option value="income">Income</option>
+                </select>
+                <input type="text" name="cat_name" placeholder="Name (e.g. Loan)" required>
+                <input type="text" name="cat_icon" value="&#11088;" style="width: 54px; flex-shrink: 0; text-align:center;">
+                <button type="submit" class="btn-blue" style="width: 44px; flex-shrink: 0;">+</button>
+            </form>
+        </details>
+    </div>
+
+    <div class="box" id="recurring">
+        <div class="box-title">Automatic monthly entries ({{ recurring_rules|length }})</div>
+        <div class="small-muted" style="margin-bottom:8px;">The app adds these when opened on or after the selected day, once per month.</div>
+        {% if editing_rec %}
+        <div class="mini-card acc-bank" style="margin-bottom: 10px;">
+            <form action="/update-recurring/{{ editing_rec['id'] }}" method="POST">
+                <div class="grid-2" style="margin-bottom: 8px;">
+                    <select name="rec_type">
+                        <option value="expense" {% if editing_rec["type"] == "expense" %}selected{% endif %}>Expense</option>
+                        <option value="income" {% if editing_rec["type"] == "income" %}selected{% endif %}>Income</option>
+                    </select>
+                    <input type="text" name="rec_category" value="{{ editing_rec['category'] }}" required>
+                </div>
+                <div class="grid-3" style="margin-bottom: 8px;">
+                    <input type="number" inputmode="decimal" step="0.01" name="rec_amount" value="{{ editing_rec['amount'] }}" required>
+                    <input type="number" inputmode="numeric" min="1" max="28" name="day_of_month" value="{{ editing_rec['day_of_month'] }}" required>
+                    <select name="rec_account">
+                        {% for acc in accounts %}
+                        <option value="{{ acc }}" {% if editing_rec["account"] == acc %}selected{% endif %}>{{ acc }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <input type="text" name="rec_remark" value="{{ editing_rec['remark'] }}" style="margin-bottom: 8px;">
+                <div class="row-flex">
+                    <button type="submit" class="btn-green" style="flex:1;">Save Rule</button>
+                    <a href="/?tab=more#recurring" class="btn-link btn-muted">Cancel</a>
+                </div>
+            </form>
+        </div>
+        {% endif %}
+        <details class="accordion">
+            <summary>+ Add Recurring Rule</summary>
+            <form action="/add-recurring" method="POST" style="margin-top: 10px;">
+                <div class="grid-2" style="margin-bottom: 8px;">
+                    <select name="rec_type"><option value="expense">Expense</option><option value="income">Income</option></select>
+                    <input type="text" name="rec_category" placeholder="e.g. Bills" required>
+                </div>
+                <div class="grid-3" style="margin-bottom: 8px;">
+                    <input type="number" inputmode="decimal" step="0.01" name="rec_amount" placeholder="0" required>
+                    <input type="number" inputmode="numeric" min="1" max="28" name="day_of_month" placeholder="5" required>
+                    <select name="rec_account">{% for acc in accounts %}<option value="{{ acc }}">{{ acc }}</option>{% endfor %}</select>
+                </div>
+                <div class="row-flex">
+                    <input type="text" name="rec_remark" placeholder="Remark">
+                    <button type="submit" class="btn-green">Add</button>
+                </div>
+            </form>
+        </details>
+        {% for r in recurring_rules %}
+        <div class="tx-item">
+            <div>
+                <strong>{{ r["category"] }}</strong> ({{ r["type"] }})
+                <div class="small-muted">Day {{ r["day_of_month"] }} &bull; {{ r["account"] }} &bull; Rs. {{ "{:,.0f}".format(r["amount"]) }}</div>
+            </div>
+            <div class="action-links">
+                <a href="/?tab=more&edit_rec_id={{ r['id'] }}#recurring" style="color:#7dd3fc;">Edit</a>
+                <form class="delete-form" action="/delete-recurring/{{ r['id'] }}" method="POST" onsubmit="return confirm('Delete this recurring entry?')"><button type="submit">Delete</button></form>
+            </div>
+        </div>
+        {% else %}
+        <div class="small-muted">No recurring rules yet.</div>
+        {% endfor %}
+    </div>
+
+    <div class="box" id="goals">
+        <div class="box-title">Savings Goals ({{ savings_goals|length }})</div>
+        {% if editing_goal %}
+        <div class="mini-card acc-savings" style="margin-bottom: 10px;">
+            <form action="/update-goal/{{ editing_goal['id'] }}" method="POST">
+                <div class="grid-2" style="margin-bottom: 8px;">
+                    <input type="text" name="goal_title" value="{{ editing_goal['title'] }}" required>
+                    <input type="number" inputmode="decimal" step="0.01" name="target_amount" value="{{ editing_goal['target_amount'] }}" required>
+                </div>
+                <input type="number" inputmode="decimal" step="0.01" name="saved_amount" value="{{ editing_goal['saved_amount'] }}" style="margin-bottom: 8px;" required>
+                <div class="row-flex">
+                    <button type="submit" class="btn-green" style="flex:1;">Save Goal</button>
+                    <a href="/?tab=more#goals" class="btn-link btn-muted">Cancel</a>
+                </div>
+            </form>
+        </div>
+        {% endif %}
+        <details class="accordion">
+            <summary>+ Add Savings Goal</summary>
+            <form action="/add-goal" method="POST" style="margin-top: 10px;">
+                <div class="grid-2" style="margin-bottom: 8px;">
+                    <input type="text" name="goal_title" placeholder="Goal (e.g. Laptop)" required>
+                    <input type="number" inputmode="decimal" step="0.01" name="target_amount" placeholder="Target (Rs.)" required>
+                </div>
+                <div class="row-flex">
+                    <input type="number" inputmode="decimal" step="0.01" name="saved_amount" value="0" placeholder="Saved">
+                    <button type="submit" class="btn-blue">Add Goal</button>
+                </div>
+            </form>
+        </details>
+        {% for g in savings_goals %}
+        {% set pct = (g["saved_amount"] / g["target_amount"] * 100.0) if g["target_amount"] > 0 else 0.0 %}
+        <div class="mini-card acc-savings" style="margin-bottom: 8px;">
+            <div class="row-flex" style="justify-content: space-between;">
+                <strong>{{ g["title"] }}</strong>
+                <div class="action-links">
+                    <a href="/?tab=more&edit_goal_id={{ g['id'] }}#goals" style="color:#7dd3fc;">Edit</a>
+                    <form class="delete-form" action="/delete-goal/{{ g['id'] }}" method="POST" onsubmit="return confirm('Delete this savings goal?')"><button type="submit">Delete</button></form>
+                </div>
+            </div>
+            <div class="small-muted">Rs. {{ "{:,.0f}".format(g["saved_amount"]) }} / Rs. {{ "{:,.0f}".format(g["target_amount"]) }} ({{ "{:,.0f}".format(pct) }}%)</div>
+            <div class="progress-track"><div class="progress-fill" style="width: {{ pct if pct <= 100 else 100 }}%; background: linear-gradient(90deg, #a855f7, #22d3ee);"></div></div>
+            <form action="/topup-goal/{{ g['id'] }}" method="POST" style="margin-top: 8px;">
+                <div class="row-flex">
+                    <input type="number" inputmode="decimal" step="0.01" name="add_saved" placeholder="Add saving (Rs.)" required>
+                    <select name="from_account" style="width: 105px; flex-shrink: 0;"><option value="Bank">Bank</option><option value="Cash">Cash</option></select>
+                    <button type="submit" class="btn-green">+ Save</button>
+                </div>
+                <label class="row-flex small-muted" style="margin-top: 6px; cursor: pointer;">
+                    <input type="hidden" name="sync_account" value="0">
+                    <input type="checkbox" name="sync_account" id="syncGoal_{{ g['id'] }}" value="1" checked onchange="toggleGoalSyncWarn({{ g['id'] }})">
+                    <span>Also record transfer to Savings account</span>
+                </label>
+                <div class="warn-text hidden" id="syncGoalWarn_{{ g['id'] }}">Unchecked: Goal increases, Savings account will not match.</div>
+            </form>
+        </div>
+        {% else %}
+        <div class="small-muted">No savings goals yet.</div>
+        {% endfor %}
+    </div>
+
+    <div class="box">
+        <details class="accordion">
+            <summary>Reset tracked activity</summary>
+            <div class="small-muted" style="margin:8px 0;">This permanently removes transactions, recurring entries, and savings goals. Starting balances, categories, and your monthly spending limit will stay.</div>
+            <form action="/clear-data" method="POST" onsubmit="return confirm('Permanently delete all transactions, recurring entries, and savings goals? Starting balances and settings will remain.')">
+                <button type="submit" class="btn-danger" style="width:100%;">Delete tracked activity</button>
+            </form>
+        </details>
+    </div>
+
+    {% endif %}
+
+    <div class="bottom-nav">
+        <a href="/?tab=home&view=all&search_date={{ search_date|urlencode }}" class="{% if tab == 'home' %}active{% endif %}">&#127968; Home</a>
+        <a href="/?tab=charts&view=expense&search_date={{ search_date|urlencode }}" class="{% if tab == 'charts' %}active{% endif %}">&#128202; Charts</a>
+        <a href="/?tab=more&view={{ view }}&search_date={{ search_date|urlencode }}" class="{% if tab == 'more' %}active{% endif %}">&#9881;&#65039; More</a>
+    </div>
+
+</div>
+
+<script>
+    function toggleGoalSyncWarn(id) {
+        const cb = document.getElementById("syncGoal_" + id), warn = document.getElementById("syncGoalWarn_" + id);
+        if (cb && warn) warn.classList.toggle("hidden", cb.checked);
+    }
+    function copySummary() { const el = document.getElementById("readableSummary"); if (el) { navigator.clipboard.writeText(el.innerText.trim()); alert("Summary copied!"); } }
+    function toggleEditFields() {
+        const isTransfer = document.getElementById("editType")?.value === "transfer";
+        document.getElementById("editToAccountWrap")?.classList.toggle("hidden", !isTransfer);
+        document.getElementById("editToTagWrap")?.classList.toggle("hidden", !isTransfer);
+    }
+
+    {% if tab == 'home' %}
+    const EXPENSE_CATS = [{% for cname, cicon in expense_cats %}{ name: {{ cname|tojson }}, icon: {{ cicon|tojson }} },{% endfor %}];
+    const INCOME_CATS = [{% for cname, cicon in income_cats %}{ name: {{ cname|tojson }}, icon: {{ cicon|tojson }} },{% endfor %}];
+    const ACCOUNTS_BY_TYPE = { expense: ["Cash", "Bank", "Card/Wallet", "Savings"], income: ["Cash", "Bank", "Card/Wallet"], transfer: ["Cash", "Bank", "Card/Wallet", "Savings"] };
+    let formType = "expense", formCategory = "Food";
+
+    function toggleAddForm(forceOpen) {
+        const form = document.getElementById("addForm"), btn = document.getElementById("toggleAddBtn");
+        if (!form || !btn) return;
+        const open = typeof forceOpen === "boolean" ? forceOpen : form.classList.contains("hidden");
+        form.classList.toggle("hidden", !open);
+        btn.textContent = open ? "Close" : "+ Add";
+    }
+    function openAddForm() {
+        toggleAddForm(true);
+        document.getElementById("addForm")?.scrollIntoView({ behavior: "smooth", block: "start" });
+        document.getElementById("formAmount")?.focus({ preventScroll: true });
+    }
+    function setQuickAmount(val) {
+        const inp = document.getElementById("formAmount");
+        if (!inp) return;
+        const nextVal = parseFloat(inp.value || 0) + val;
+        inp.value = Number.isInteger(nextVal) ? String(nextVal) : nextVal.toFixed(2);
+    }
+    function toggleSavingsOverride() { document.getElementById("savingsOverrideWrap")?.classList.toggle("hidden"); }
+    function populateFromAccounts(t) {
+        const sel = document.getElementById("fromAccount"), prev = sel.value, list = ACCOUNTS_BY_TYPE[t] || ACCOUNTS_BY_TYPE.expense;
+        sel.innerHTML = list.map(a => `<option value="${a}">${a}</option>`).join("");
+        if (list.includes(prev)) sel.value = prev;
+    }
+    function updateAccountTagHint() {
+        const acc = document.getElementById("fromAccount").value;
+        document.getElementById("accountTagWrap").classList.toggle("hidden", !(acc === "Bank" || acc === "Card/Wallet"));
+    }
+    function updateToAccountTagHint() {
+        const toAcc = document.getElementById("toAccount").value, fromAcc = document.getElementById("fromAccount").value;
+        document.getElementById("toAccountTagWrap").classList.toggle("hidden", !(toAcc === "Bank" || toAcc === "Card/Wallet"));
+        const showGoal = formType === "transfer" && toAcc === "Savings";
+        document.getElementById("savingsGoalWrap").classList.toggle("hidden", !showGoal);
+        if (showGoal) {
+            const autoSrc = (fromAcc === "Cash" || fromAcc === "Bank") ? fromAcc : "Bank";
+            document.getElementById("savingsSourceLabel").textContent = `Saving source: Auto (${autoSrc})`;
+        }
+    }
+    function renderCatTiles() {
+        if (formType === "transfer") return;
+        const list = formType === "income" ? INCOME_CATS : EXPENSE_CATS;
+        if (!list.some(c => c.name === formCategory)) { formCategory = list[0].name; document.getElementById("formCategory").value = formCategory; }
+        const wrap = document.getElementById("catTiles"); wrap.innerHTML = "";
+        list.forEach(c => {
+            const btn = document.createElement("button"); btn.type = "button";
+            btn.className = "cat-tile" + (c.name === formCategory ? " selected" : "");
+            btn.innerHTML = `<span style="font-size:20px;">${c.icon}</span><span>${c.name}</span>`;
+            btn.onclick = () => { formCategory = c.name; document.getElementById("formCategory").value = c.name; renderCatTiles(); };
+            wrap.appendChild(btn);
+        });
+    }
+    function setFormType(t) {
+        formType = t; document.getElementById("formType").value = t;
+        document.getElementById("tabExpense").className = t === "expense" ? "btn-blue" : "btn-muted";
+        document.getElementById("tabIncome").className = t === "income" ? "btn-green" : "btn-muted";
+        document.getElementById("tabTransfer").className = t === "transfer" ? "btn-purple" : "btn-muted";
+        populateFromAccounts(t);
+        document.getElementById("transferDestWrap").classList.toggle("hidden", t !== "transfer");
+        document.getElementById("transferHint").classList.toggle("hidden", t !== "transfer");
+        if (t === "transfer") { document.getElementById("fromAccount").value = "Bank"; document.getElementById("toAccount").value = "Savings"; }
+        updateAccountTagHint(); updateToAccountTagHint(); renderCatTiles();
+    }
+    function handleStep1Next() {
+        const amt = parseFloat(document.getElementById("formAmount").value || 0);
+        if (amt <= 0) { alert("Enter an amount greater than 0."); return; }
+        const fromAcc = document.getElementById("fromAccount").value, toAcc = document.getElementById("toAccount").value;
+        if (fromAcc === "Savings" && (formType === "expense" || formType === "transfer")) {
+            if (!confirm("WARNING: Taking Rs. " + amt.toFixed(2) + " from Savings. Continue?")) return;
+        }
+        if (formType === "transfer") {
+            if (fromAcc === toAcc) { alert("Select two different accounts."); return; }
+            document.getElementById("step3Heading").textContent = "Confirm Transfer";
+            document.getElementById("step3Summary").textContent = `${fromAcc} -> ${toAcc} • Rs. ${amt.toFixed(2)}`;
+            showStep(3);
+        } else {
+            document.getElementById("step3Heading").textContent = "Add Remark (3/3)";
+            showStep(2);
+        }
+    }
+    function handleStep3Back() { showStep(formType === "transfer" ? 1 : 2); }
+    function showStep(n) {
+        const amt = parseFloat(document.getElementById("formAmount").value || 0);
+        document.getElementById("step1").classList.toggle("hidden", n !== 1);
+        document.getElementById("step2").classList.toggle("hidden", n !== 2);
+        document.getElementById("step3").classList.toggle("hidden", n !== 3);
+        if (n === 3 && formType !== "transfer") document.getElementById("step3Summary").textContent = `${formType.toUpperCase()} • ${formCategory} • Rs. ${amt.toFixed(2)}`;
+    }
+    populateFromAccounts("expense"); updateAccountTagHint(); updateToAccountTagHint(); renderCatTiles();
+    {% if editing_tx %}toggleAddForm(false);{% endif %}
+    {% endif %}
+
+    {% if tab == 'charts' %}
+    const chartLabels = [{% for row in (income_by_cat if view == 'income' else expense_by_cat) %}{{ row['category']|tojson }},{% endfor %}];
+    const chartValues = [{% for row in (income_by_cat if view == 'income' else expense_by_cat) %}{{ row["total_amt"] }},{% endfor %}];
+    new Chart(document.getElementById("catChart").getContext("2d"), {
+        type: "bar",
+        data: { labels: chartLabels.length ? chartLabels : ["No Data"], datasets: [{ label: "Rs.", data: chartValues.length ? chartValues : [0], backgroundColor: "#38bdf8", borderRadius: 8 }] },
+        options: { indexAxis: "y", responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+    });
+    {% endif %}
+</script>
+<script>
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.getRegistrations().then((registrations) => {
+      registrations.forEach((registration) => registration.unregister());
+    });
+    if ("caches" in window) {
+      caches.keys().then((keys) => keys.forEach((key) => caches.delete(key)));
+    }
+  }
+</script>
+</body>
+</html>
