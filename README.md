@@ -7,7 +7,7 @@ python -m pip install -r requirements.txt
 python app.py
 ```
 
-Open <http://127.0.0.1:5000>. Local development uses `budget.db`.
+While Flask is running, open <http://127.0.0.1:5000> on the same computer. This local-only address is not the public GitHub Pages URL. Local development uses `budget.db`.
 
 ## Features
 
