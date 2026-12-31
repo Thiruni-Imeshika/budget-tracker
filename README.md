@@ -33,6 +33,17 @@ The APK is written to `android/app/build/outputs/apk/debug/app-debug.apk`. Copy 
 - Review category charts, search and filter transactions, and export a summary or CSV.
 - CSV text cells are escaped to reduce spreadsheet formula-injection risk.
 
+## User guide
+
+1. Open the [live Budget Tracker](https://thiruni-imeshika.github.io/budget-tracker/).
+2. On **Home**, select **+ Add** in **Quick Entry**. Choose expense, income, or transfer; enter the date, account, category (when applicable), amount, and an optional note. Select **Save transaction**. For a transfer, choose different source and destination accounts.
+3. Open **More** to set a monthly spending limit or category limits. The Home screen shows spending progress and warnings as you approach a limit.
+4. In **More**, add automatic monthly entry rules or savings goals if you want to track them.
+5. Use **Charts** to review expense or income by category. On **Home**, search or filter transactions, show a summary report, or download a CSV.
+6. To protect or move your data, go to **More → Save or restore your data → Save a copy**. To bring data back, choose **Restore a saved copy** and select a Budget Tracker backup file. Restoring replaces the data currently in that browser.
+
+The public website currently saves data in the browser you use; it does not automatically sync data to other devices. Save a backup before clearing browser data or changing devices. Avoid entering sensitive financial information.
+
 ## Free public deployment with GitHub Pages
 
 The static site in `docs/` runs on GitHub Pages and can use Supabase for email/password accounts and cloud sync. Flask remains available for local use. GitHub Pages on GitHub Free requires this repository to be public, so the source code will be visible to everyone.
