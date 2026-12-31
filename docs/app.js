@@ -58,10 +58,12 @@
     })}`;
   }
 
-  function showStatus(message, isError = false) {
+  function showStatus(message, isError = false, context = null) {
     const status = byId("status");
+    if (context) context.insertAdjacentElement("afterend", status);
+    else byId("storageNotice").insertAdjacentElement("afterend", status);
     status.textContent = message;
-    status.className = `status visible ${isError ? "error" : "success"}`;
+    status.className = `status visible${context ? " inline" : ""} ${isError ? "error" : "success"}`;
     window.clearTimeout(statusTimer);
     statusTimer = window.setTimeout(() => status.classList.remove("visible"), 6000);
   }
@@ -158,16 +160,16 @@
     }
   }
 
-  function saveState(nextState) {
+  function saveState(nextState, statusContext = null) {
     if (cloudConflict) {
-      showStatus("Resolve the cloud conflict before replacing saved data. Download a backup or load the cloud copy first.", true);
+      showStatus("Resolve the cloud conflict before replacing saved data. Download a backup or load the cloud copy first.", true, statusContext);
       return false;
     }
     try {
       validateState(nextState);
       localStorage.setItem(activeStorageKey, JSON.stringify(nextState));
     } catch (error) {
-      showStatus(`Could not save your changes: ${error.message}`, true);
+      showStatus(`Could not save your changes: ${error.message}`, true, statusContext);
       return false;
     }
     state = nextState;
@@ -177,18 +179,18 @@
     return true;
   }
 
-  function updateState(change) {
+  function updateState(change, statusContext = null) {
     if (cloudConflict) {
-      showStatus("Cloud data changed on another device. Download a backup or load the cloud copy before editing.", true);
+      showStatus("Cloud data changed on another device. Download a backup or load the cloud copy before editing.", true, statusContext);
       return false;
     }
     if (storageUnavailable) {
-      showStatus("Browser storage is unavailable. Changes were not saved.", true);
+      showStatus("Browser storage is unavailable. Changes were not saved.", true, statusContext);
       return false;
     }
     const next = clone(state);
     change(next);
-    return saveState(next);
+    return saveState(next, statusContext);
   }
 
   function setSyncStatus(message, stateName = "") {
@@ -1163,10 +1165,10 @@
     event.preventDefault();
     const type = byId("transactionType").value;
     const amount = Number(byId("transactionAmount").value);
-    if (!Number.isFinite(amount) || amount <= 0) return showStatus("Enter an amount greater than zero.", true);
+    if (!Number.isFinite(amount) || amount <= 0) return showStatus("Enter an amount greater than zero.", true, byId("transactionForm"));
     const from = byId("fromAccount").value;
     const to = byId("toAccount").value;
-    if (type === "transfer" && from === to) return showStatus("Choose two different accounts for a transfer.", true);
+    if (type === "transfer" && from === to) return showStatus("Choose two different accounts for a transfer.", true, byId("transactionForm"));
     if ((type === "expense" || type === "transfer") && from === "Savings" &&
         !window.confirm(`This will take ${money(amount)} from Savings. Continue?`)) return;
     const txId = byId("transactionId").value;
@@ -1194,10 +1196,10 @@
       } else {
         addTransaction(next, tx);
       }
-    });
+    }, byId("transactionForm"));
     if (saved) {
       resetTransactionForm();
-      showStatus(wasEditing ? "Transaction updated." : "Transaction saved.");
+      showStatus(wasEditing ? "Transaction updated." : "Transaction saved.", false, byId("transactionForm"));
     }
   });
   byId("cancelEdit").addEventListener("click", resetTransactionForm);
@@ -1205,8 +1207,10 @@
   byId("monthlyBudgetForm").addEventListener("submit", (event) => {
     event.preventDefault();
     const amount = Number(byId("monthlyBudgetInput").value);
-    if (!Number.isFinite(amount) || amount <= 0) return showStatus("Enter a limit greater than zero.", true);
-    if (updateState((next) => { next.monthlyLimit = amount; })) showStatus("Monthly limit saved.");
+    if (!Number.isFinite(amount) || amount <= 0) return showStatus("Enter a limit greater than zero.", true, byId("monthlyBudgetForm"));
+    if (updateState((next) => { next.monthlyLimit = amount; }, byId("monthlyBudgetForm"))) {
+      showStatus("Monthly limit saved.", false, byId("monthlyBudgetForm"));
+    }
   });
   byId("categoryBudgetForm").addEventListener("submit", (event) => {
     event.preventDefault();
@@ -1214,12 +1218,12 @@
     const amount = Number(byId("categoryLimit").value);
     if (!state.expenseCategories.some((item) => item.name === category) ||
         !Number.isFinite(amount) || amount <= 0) {
-      return showStatus("Choose an expense category and enter a limit greater than zero.", true);
+      return showStatus("Choose an expense category and enter a limit greater than zero.", true, byId("categoryBudgetForm"));
     }
-    if (updateState((next) => { next.categoryBudgets[category] = amount; })) {
+    if (updateState((next) => { next.categoryBudgets[category] = amount; }, byId("categoryBudgetForm"))) {
       byId("categoryLimit").value = "";
       byId("categoryBudgetDetails").open = false;
-      showStatus("Category limit saved.");
+      showStatus("Category limit saved.", false, byId("categoryBudgetDetails"));
     }
   });
   byId("openingBalancesForm").addEventListener("submit", (event) => {
@@ -1231,27 +1235,29 @@
       Savings: Number(byId("openingSavings").value)
     };
     if (Object.values(values).some((amount) => !Number.isFinite(amount))) {
-      return showStatus("Enter valid starting balances.", true);
+      return showStatus("Enter valid starting balances.", true, byId("openingBalancesForm"));
     }
-    if (updateState((next) => { next.openingBalances = values; })) showStatus("Starting balances saved.");
+    if (updateState((next) => { next.openingBalances = values; }, byId("openingBalancesForm"))) {
+      showStatus("Starting balances saved.", false, byId("openingBalancesForm"));
+    }
   });
   byId("categoryForm").addEventListener("submit", (event) => {
     event.preventDefault();
     const type = byId("newCategoryType").value;
     const name = byId("newCategoryName").value.trim();
     const icon = byId("newCategoryIcon").value.trim() || "*";
-    if (!name) return showStatus("Enter a category name.", true);
+    if (!name) return showStatus("Enter a category name.", true, byId("categoryForm"));
     const current = type === "income" ? state.incomeCategories : state.expenseCategories;
     if (current.some((item) => item.name.toLowerCase() === name.toLowerCase())) {
-      return showStatus("That category already exists.", true);
+      return showStatus("That category already exists.", true, byId("categoryForm"));
     }
     if (updateState((next) => {
       (type === "income" ? next.incomeCategories : next.expenseCategories).push({ name, icon });
-    })) {
+    }, byId("categoryForm"))) {
       byId("categoryForm").reset();
       byId("newCategoryIcon").value = "⭐";
       byId("categoryFormDetails").open = false;
-      showStatus("Category added.");
+      showStatus("Category added.", false, byId("categoryFormDetails"));
     }
   });
 
@@ -1261,7 +1267,7 @@
     const amount = Number(byId("recurringAmount").value);
     const day = Number(byId("recurringDay").value);
     if (!Number.isFinite(amount) || amount <= 0 || !Number.isInteger(day) || day < 1 || day > 28) {
-      return showStatus("Enter a positive amount and a day from 1 to 28.", true);
+      return showStatus("Enter a positive amount and a day from 1 to 28.", true, byId("recurringForm"));
     }
     const rule = {
       id: id || createId(),
@@ -1276,10 +1282,10 @@
     const saved = updateState((next) => {
       if (id) next.recurringRules = next.recurringRules.map((item) => item.id === id ? rule : item);
       else next.recurringRules.push(rule);
-    });
+    }, byId("recurringForm"));
     if (saved) {
       resetRecurringForm();
-      showStatus(id ? "Recurring rule updated." : "Recurring rule added.");
+      showStatus(id ? "Recurring rule updated." : "Recurring rule added.", false, byId("recurringFormDetails"));
     }
   });
   byId("cancelRecurring").addEventListener("click", resetRecurringForm);
@@ -1292,16 +1298,16 @@
     const title = byId("goalTitle").value.trim();
     if (!title || !Number.isFinite(targetAmount) || targetAmount <= 0 ||
         !Number.isFinite(savedAmount) || savedAmount < 0) {
-      return showStatus("Enter a goal name, a positive target, and a valid saved amount.", true);
+      return showStatus("Enter a goal name, a positive target, and a valid saved amount.", true, byId("goalForm"));
     }
     const goal = { id: id || createId(), title, targetAmount, savedAmount };
     const saved = updateState((next) => {
       if (id) next.goals = next.goals.map((item) => item.id === id ? goal : item);
       else next.goals.push(goal);
-    });
+    }, byId("goalForm"));
     if (saved) {
       resetGoalForm();
-      showStatus(id ? "Savings goal updated." : "Savings goal added.");
+      showStatus(id ? "Savings goal updated." : "Savings goal added.", false, byId("goalFormDetails"));
     }
   });
   byId("cancelGoal").addEventListener("click", resetGoalForm);
@@ -1313,7 +1319,7 @@
     const fromAccount = form.querySelector('[name="from_account"]').value;
     const syncAccount = form.querySelector('[name="sync_account"]').checked;
     if (!Number.isFinite(amount) || amount <= 0) {
-      showStatus("Enter a savings amount greater than zero.", true);
+      showStatus("Enter a savings amount greater than zero.", true, form);
       return;
     }
     const goalId = form.dataset.goalId;
@@ -1328,8 +1334,8 @@
           note: `Top-up: ${goal.title}`, goalId: goal.id
         });
       }
-    });
-    if (saved) showStatus("Savings goal updated.");
+    }, form);
+    if (saved) showStatus("Savings goal updated.", false, form);
   });
 
   byId("exportCsv").addEventListener("click", exportCsv);
