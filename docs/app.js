@@ -2,6 +2,7 @@
   "use strict";
 
   const STORAGE_KEY = "budget-tracker-static-v1";
+  const USER_STORAGE_PREFIX = `${STORAGE_KEY}-user-`;
   const ACCOUNTS = ["Cash", "Bank", "Card/Wallet", "Savings"];
   const DEFAULT_EXPENSES = [
     { name: "Food", icon: "🍽️" }, { name: "Travel", icon: "🚌" },
@@ -26,6 +27,15 @@
   let state;
   let storageUnavailable = false;
   let statusTimer;
+  let cloudClient = null;
+  let activeUser = null;
+  let activeStorageKey = STORAGE_KEY;
+  let cloudVersion = 0;
+  let cloudConflict = false;
+  let pendingCloudState = null;
+  let cloudSaveInProgress = false;
+  let localImportState = null;
+  let loadingUserId = null;
 
   const byId = (id) => document.getElementById(id);
   const clone = (value) => JSON.parse(JSON.stringify(value));
@@ -110,11 +120,34 @@
     return value;
   }
 
+  function readStoredState(key) {
+    const saved = localStorage.getItem(key);
+    return {
+      exists: saved !== null,
+      state: saved === null ? clone(DEFAULT_STATE) : validateState(JSON.parse(saved))
+    };
+  }
+
+  function readStoredCandidate(key, label) {
+    try {
+      return readStoredState(key);
+    } catch (error) {
+      showStatus(`Could not read ${label}: ${error.message}. It will not be imported.`, true);
+      return { exists: false, state: clone(DEFAULT_STATE) };
+    }
+  }
+
+  function hasUserData(value) {
+    return JSON.stringify(value) !== JSON.stringify(DEFAULT_STATE);
+  }
+
+  function statesMatch(left, right) {
+    return JSON.stringify(left) === JSON.stringify(right);
+  }
+
   function loadState() {
     try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved === null) return clone(DEFAULT_STATE);
-      return validateState(JSON.parse(saved));
+      return readStoredState(activeStorageKey).state;
     } catch (error) {
       storageUnavailable = true;
       byId("transactionForm").querySelectorAll("input, select, button").forEach((item) => {
@@ -126,9 +159,13 @@
   }
 
   function saveState(nextState) {
+    if (cloudConflict) {
+      showStatus("Resolve the cloud conflict before replacing saved data. Download a backup or load the cloud copy first.", true);
+      return false;
+    }
     try {
       validateState(nextState);
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(nextState));
+      localStorage.setItem(activeStorageKey, JSON.stringify(nextState));
     } catch (error) {
       showStatus(`Could not save your changes: ${error.message}`, true);
       return false;
@@ -136,10 +173,15 @@
     state = nextState;
     storageUnavailable = false;
     render();
+    if (activeUser) queueCloudSave(nextState);
     return true;
   }
 
   function updateState(change) {
+    if (cloudConflict) {
+      showStatus("Cloud data changed on another device. Download a backup or load the cloud copy before editing.", true);
+      return false;
+    }
     if (storageUnavailable) {
       showStatus("Browser storage is unavailable. Changes were not saved.", true);
       return false;
@@ -147,6 +189,279 @@
     const next = clone(state);
     change(next);
     return saveState(next);
+  }
+
+  function setSyncStatus(message, stateName = "") {
+    const indicator = byId("syncIndicator");
+    indicator.textContent = message;
+    indicator.className = `sync-indicator${stateName ? ` ${stateName}` : ""}`;
+  }
+
+  function setSyncActions(visible, showReload = false) {
+    byId("syncActions").classList.toggle("hidden", !visible);
+    byId("reloadCloud").classList.toggle("hidden", !showReload);
+  }
+
+  function queueCloudSave(nextState) {
+    pendingCloudState = clone(nextState);
+    setSyncStatus("Saving to your account…");
+    setSyncActions(false);
+    void flushCloudQueue();
+  }
+
+  async function flushCloudQueue() {
+    if (!activeUser || !pendingCloudState || cloudSaveInProgress || cloudConflict) return;
+    cloudSaveInProgress = true;
+    const snapshot = pendingCloudState;
+    pendingCloudState = null;
+    try {
+      const { data, error } = await cloudClient.rpc("save_budget_state", {
+        p_state: snapshot,
+        p_expected_version: cloudVersion
+      });
+      if (error) throw error;
+      if (data === null) {
+        if (!pendingCloudState) pendingCloudState = snapshot;
+        cloudConflict = true;
+        setSyncStatus("Not synced: this account was changed on another device.", "problem");
+        setSyncActions(true, true);
+        showStatus("Your latest edits are still saved in this browser, but another device changed the cloud copy. Download a backup before loading that copy.", true);
+        return;
+      }
+      cloudVersion = Number(data);
+      setSyncStatus("Synced to your account.", "synced");
+      setSyncActions(false);
+    } catch (error) {
+      if (!pendingCloudState) pendingCloudState = snapshot;
+      setSyncStatus("Could not sync. Your browser copy is safe; retry when online.", "problem");
+      setSyncActions(true);
+      showStatus(`Cloud save failed: ${error.message}`, true);
+    } finally {
+      cloudSaveInProgress = false;
+      if (pendingCloudState && activeUser && !cloudConflict &&
+          byId("syncIndicator").textContent === "Saving to your account…") {
+        void flushCloudQueue();
+      }
+    }
+  }
+
+  function showSignedOut() {
+    activeUser = null;
+    activeStorageKey = STORAGE_KEY;
+    cloudVersion = 0;
+    cloudConflict = false;
+    pendingCloudState = null;
+    localImportState = null;
+    byId("authSignedOut").classList.remove("hidden");
+    byId("authSignedIn").classList.add("hidden");
+    byId("localImport").classList.add("hidden");
+    byId("trackerContent").classList.add("hidden");
+    byId("mainNav").classList.add("hidden");
+  }
+
+  async function loadCloudProfile(user) {
+    const userKey = `${USER_STORAGE_PREFIX}${user.id}`;
+    const { data: row, error } = await cloudClient.from("budget_data")
+      .select("state, version")
+      .eq("user_id", user.id)
+      .maybeSingle();
+    if (error) throw error;
+    const deviceCopy = readStoredCandidate(STORAGE_KEY, "this browser's local data");
+    const cachedCopy = row ? null : readStoredCandidate(userKey, "this account's browser cache");
+
+    activeUser = user;
+    activeStorageKey = userKey;
+    cloudConflict = false;
+    pendingCloudState = null;
+    localImportState = null;
+    byId("signedInEmail").textContent = user.email || "Signed in";
+    byId("authSignedOut").classList.add("hidden");
+    byId("authSignedIn").classList.remove("hidden");
+    byId("trackerContent").classList.remove("hidden");
+    byId("mainNav").classList.remove("hidden");
+    byId("passwordUpdateForm").classList.add("hidden");
+    setSyncActions(false);
+
+    if (row) {
+      state = validateState(row.state);
+      cloudVersion = Number(row.version);
+      if (deviceCopy.exists && hasUserData(deviceCopy.state) && !statesMatch(deviceCopy.state, state)) {
+        localImportState = deviceCopy.state;
+        byId("localImport").classList.remove("hidden");
+      } else {
+        byId("localImport").classList.add("hidden");
+      }
+      localStorage.setItem(activeStorageKey, JSON.stringify(state));
+      setSyncStatus("Your cloud data is loaded.");
+      render();
+      if (localImportState) {
+        showStatus("Cloud data loaded. Different data from this browser is kept separate until you choose to import it.");
+      }
+    } else {
+      state = hasUserData(cachedCopy.state) ? cachedCopy.state
+        : hasUserData(deviceCopy.state) ? deviceCopy.state : clone(DEFAULT_STATE);
+      cloudVersion = 0;
+      localStorage.setItem(activeStorageKey, JSON.stringify(state));
+      render();
+      const { data: savedVersion, error: saveError } = await cloudClient.rpc("save_budget_state", {
+        p_state: state,
+        p_expected_version: 0
+      });
+      if (saveError) throw saveError;
+      if (savedVersion === null) {
+        const { data: concurrentRow, error: readError } = await cloudClient.from("budget_data")
+          .select("state, version")
+          .eq("user_id", user.id)
+          .maybeSingle();
+        if (readError) throw readError;
+        if (!concurrentRow) throw new Error("Could not initialize your cloud data. Please sign out and try again.");
+        state = validateState(concurrentRow.state);
+        cloudVersion = Number(concurrentRow.version);
+        localStorage.setItem(activeStorageKey, JSON.stringify(state));
+        render();
+      } else {
+        cloudVersion = Number(savedVersion);
+        setSyncStatus("Your data is synced to your account.", "synced");
+      }
+      if (deviceCopy.exists && hasUserData(deviceCopy.state) && !statesMatch(deviceCopy.state, state)) {
+        localImportState = deviceCopy.state;
+        byId("localImport").classList.remove("hidden");
+      }
+      if (hasUserData(state) && statesMatch(state, deviceCopy.state)) {
+        showStatus("Your existing data on this device was added to your new cloud account.");
+      }
+      applyRecurringRules();
+    }
+  }
+
+  async function activateCloudSession(session) {
+    const user = session && session.user;
+    if (!user) {
+      showSignedOut();
+      return;
+    }
+    if (activeUser && activeUser.id === user.id) return;
+    if (loadingUserId === user.id) return;
+    loadingUserId = user.id;
+    setSyncStatus("Loading your saved data…");
+    try {
+      await loadCloudProfile(user);
+      if (session.event === "PASSWORD_RECOVERY") byId("passwordUpdateForm").classList.remove("hidden");
+      applyRecurringRules();
+    } catch (error) {
+      showSignedOut();
+      showStatus(`Could not load cloud data: ${error.message}. Check that the database setup was completed.`, true);
+    } finally {
+      loadingUserId = null;
+    }
+  }
+
+  function initializeCloud() {
+    const settings = window.BUDGET_TRACKER_SUPABASE || {};
+    const publicKey = settings.anonKey || settings.publishableKey;
+    if (!settings.url && !publicKey) return false;
+    if (!settings.url || !publicKey) {
+      showStatus("Supabase setup needs both the Project URL and the public anon/publishable key.", true);
+      return false;
+    }
+    if (!window.supabase || typeof window.supabase.createClient !== "function") {
+      showStatus("The Supabase client could not load. Check your internet connection; no cloud sync is active.", true);
+      return false;
+    }
+    try {
+      cloudClient = window.supabase.createClient(settings.url, publicKey);
+    } catch (error) {
+      showStatus(`Supabase configuration is invalid: ${error.message}`, true);
+      return false;
+    }
+
+    byId("storageNotice").textContent = "Cloud sync is enabled for signed-in accounts. Use a strong password and sign out on shared devices.";
+    byId("accountPanel").classList.remove("hidden");
+    byId("trackerContent").classList.add("hidden");
+    byId("mainNav").classList.add("hidden");
+    cloudClient.auth.onAuthStateChange((event, session) => {
+      window.setTimeout(() => {
+        if (event === "SIGNED_OUT") {
+          showSignedOut();
+        } else {
+          activateCloudSession({ ...session, event });
+        }
+      }, 0);
+    });
+    cloudClient.auth.getSession().then(({ data, error }) => {
+      if (error) throw error;
+      activateCloudSession(data.session);
+    }).catch((error) => showStatus(`Could not check your sign-in: ${error.message}`, true));
+    return true;
+  }
+
+  async function retryCloudSave() {
+    if (!activeUser || !pendingCloudState) return;
+    try {
+      const { data: row, error } = await cloudClient.from("budget_data")
+        .select("state, version")
+        .eq("user_id", activeUser.id)
+        .maybeSingle();
+      if (error) throw error;
+      if (row && Number(row.version) !== cloudVersion) {
+        if (statesMatch(validateState(row.state), pendingCloudState)) {
+          cloudVersion = Number(row.version);
+          pendingCloudState = null;
+          setSyncStatus("Synced to your account.", "synced");
+          setSyncActions(false);
+          return;
+        }
+        cloudConflict = true;
+        setSyncStatus("Not synced: this account was changed on another device.", "problem");
+        setSyncActions(true, true);
+        return;
+      }
+      setSyncStatus("Retrying cloud save…");
+      await flushCloudQueue();
+    } catch (error) {
+      showStatus(`Could not retry cloud sync: ${error.message}`, true);
+    }
+  }
+
+  function downloadUnsyncedBackup() {
+    const backupState = pendingCloudState || state;
+    downloadFile("budget-tracker-unsynced-backup.json", JSON.stringify({
+      app: "budget-tracker", version: 1, exportedAt: new Date().toISOString(), state: backupState
+    }, null, 2), "application/json");
+  }
+
+  async function reloadCloudCopy() {
+    if (!activeUser || !window.confirm("Download a backup of this browser's unsynced data before replacing it with the cloud copy?")) return;
+    if (pendingCloudState) {
+      downloadFile("budget-tracker-unsynced-backup.json", JSON.stringify({
+        app: "budget-tracker", version: 1, exportedAt: new Date().toISOString(), state: pendingCloudState
+      }, null, 2), "application/json");
+    }
+    try {
+      const { data: row, error } = await cloudClient.from("budget_data")
+        .select("state, version")
+        .eq("user_id", activeUser.id)
+        .single();
+      if (error) throw error;
+      state = validateState(row.state);
+      cloudVersion = Number(row.version);
+      pendingCloudState = null;
+      cloudConflict = false;
+      localStorage.setItem(activeStorageKey, JSON.stringify(state));
+      setSyncStatus("Cloud copy loaded.", "synced");
+      setSyncActions(false);
+      render();
+    } catch (error) {
+      showStatus(`Could not load cloud data: ${error.message}`, true);
+    }
+  }
+
+  async function importDeviceData() {
+    if (!localImportState || !window.confirm("Replace this account's cloud data with the data currently stored on this device?")) return;
+    state = clone(localImportState);
+    localImportState = null;
+    byId("localImport").classList.add("hidden");
+    if (saveState(state)) showStatus("Device data selected. Cloud sync is starting.");
   }
 
   function createId() {
@@ -226,6 +541,23 @@
     return state.expenseCategories;
   }
 
+  function renderCategoryTiles() {
+    const container = byId("transactionCategoryTiles");
+    container.replaceChildren();
+    const selected = byId("transactionCategory").value;
+    for (const category of categoriesFor(byId("transactionType").value)) {
+      const tile = element("button", undefined, `cat-tile${category.name === selected ? " selected" : ""}`);
+      tile.type = "button";
+      tile.append(element("span", category.icon || "⭐", "category-icon"));
+      tile.append(element("span", category.name));
+      tile.addEventListener("click", () => {
+        byId("transactionCategory").value = category.name;
+        renderCategoryTiles();
+      });
+      container.appendChild(tile);
+    }
+  }
+
   function renderAccountChoices() {
     const type = byId("transactionType").value;
     const fromItems = ACCOUNTS.filter((account) => type === "transfer" || type === "expense" || account !== "Savings")
@@ -240,6 +572,7 @@
     fillSelect(byId("transactionCategory"), categoriesFor(type).map((category) => ({
       value: category.name, label: `${category.icon || "*"} ${category.name}`
     })), selectedCategory);
+    renderCategoryTiles();
     updateTransferDetails();
   }
 
@@ -272,8 +605,12 @@
     const percent = limit > 0 ? Math.min(100, monthExpenses / limit * 100) : 0;
     byId("topBalance").textContent = `Balance: ${money(totalBalance)}`;
     byId("monthlyBudgetText").textContent =
-      `${monthExpenses > limit ? "Over limit" : percent >= 80 ? "Near limit" : "On track"}: ${money(monthExpenses)} / ${money(limit)}`;
+      `${monthExpenses > limit ? "Over limit" : percent >= 80 ? "Near limit" : "On track"}: ${money(monthExpenses, 0)} / ${money(limit, 0)} this month`;
+    const nearLimit = monthExpenses <= limit && percent >= 80;
+    byId("editBudgetShortcut").classList.toggle("warning", nearLimit);
+    byId("editBudgetShortcut").classList.toggle("over", monthExpenses > limit);
     byId("monthlyBudgetProgress").style.width = `${percent}%`;
+    byId("monthlyBudgetProgress").classList.toggle("warning", nearLimit);
     byId("monthlyBudgetProgress").classList.toggle("over", monthExpenses > limit);
     byId("totalIncome").textContent = money(state.transactions.filter((tx) => tx.type === "income")
       .reduce((sum, tx) => sum + Number(tx.amount), 0));
@@ -283,11 +620,18 @@
     renderSummaryReport(totalBalance);
 
     const accounts = byId("accountBalances");
+    accounts.className = "account-summary-grid";
     accounts.replaceChildren();
+    const accountStyles = {
+      Cash: "acc-cash",
+      Bank: "acc-bank",
+      "Card/Wallet": "acc-card",
+      Savings: "acc-savings"
+    };
     for (const account of ACCOUNTS) {
-      const row = element("div", undefined, "account-row");
-      row.append(element("span", account), element("strong", money(totals[account])));
-      accounts.appendChild(row);
+      const card = element("div", undefined, `mini-card ${accountStyles[account]}`);
+      card.append(element("div", account, "mini-label"), element("div", money(totals[account], 0), "mini-val"));
+      accounts.appendChild(card);
     }
     const categorySummary = byId("categoryBudgetSummary");
     categorySummary.replaceChildren();
@@ -299,7 +643,7 @@
     }
     const budgetEntries = Object.entries(state.categoryBudgets);
     if (budgetEntries.length) {
-      const details = element("details");
+      const details = element("details", undefined, "accordion");
       const summary = element("summary", `Category spending limits (${budgetEntries.length})`);
       details.appendChild(summary);
       for (const [category, categoryLimit] of budgetEntries) {
@@ -378,13 +722,16 @@
     const search = byId("searchEntries").value.trim().toLowerCase();
     const type = byId("filterType").value;
     const category = byId("filterCategory").value;
+    const dateScope = byId("searchDateScope").value;
     const matches = state.transactions.filter((tx) => {
       if (type !== "all" && tx.type !== type) return false;
       if (category !== "all" && tx.category !== category) return false;
+      if (dateScope === "month" && !tx.date.startsWith(currentMonth())) return false;
       if (!search) return true;
       const fields = [tx.type, tx.category, tx.account, tx.toAccount, tx.date, tx.note].join(" ").toLowerCase();
       return fields.includes(search) || tx.date.startsWith(search);
     }).sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id));
+    byId("transactionCount").textContent = `(${matches.length})`;
     if (!matches.length) {
       appendEmpty(container, state.transactions.length ? "No entries match these filters." : "Your entries will appear here after you add one.");
       return;
@@ -413,27 +760,44 @@
 
   function renderCharts() {
     const type = byId("chartType").value;
+    byId("chartHeading").textContent = `${type === "income" ? "Income" : "Expense"} by Category`;
+    byId("expenseChartButton").classList.toggle("active-expense", type === "expense");
+    byId("incomeChartButton").classList.toggle("active-income", type === "income");
     const totals = new Map();
     for (const tx of state.transactions) {
       if (tx.type === type) totals.set(tx.category, (totals.get(tx.category) || 0) + Number(tx.amount));
     }
     const rows = Array.from(totals.entries()).sort((a, b) => b[1] - a[1]);
     const container = byId("categoryChart");
+    const totalsContainer = byId("categoryTotals");
     container.replaceChildren();
+    totalsContainer.replaceChildren();
     if (!rows.length) {
       appendEmpty(container, `No ${type} data yet.`);
+      appendEmpty(totalsContainer, "No chart data available.");
       return;
     }
     const largest = rows[0][1] || 1;
-    for (const [category, amount] of rows) {
+    const palette = ["#38bdf8", "#a855f7", "#10b981", "#fbbf24", "#fb7185", "#22d3ee", "#f97316"];
+    rows.forEach(([category, amount], index) => {
       const row = element("div", undefined, "bar-row");
       const bar = element("div", undefined, "bar-track");
       const fill = element("div", undefined, "bar-value");
       fill.style.width = `${Math.max(1, amount / largest * 100)}%`;
+      fill.style.background = palette[index % palette.length];
       bar.appendChild(fill);
       row.append(element("span", category), bar, element("strong", money(amount, 0), "bar-total"));
       container.appendChild(row);
+      const total = element("div", undefined, "entry");
+      total.style.borderLeft = `4px solid ${palette[index % palette.length]}`;
+      total.append(element("strong", category), element("strong", money(amount, 0)));
+      totalsContainer.appendChild(total);
+    });
+    const axis = element("div", undefined, "chart-axis");
+    for (const fraction of [0, 0.25, 0.5, 0.75, 1]) {
+      axis.appendChild(element("span", money(largest * fraction, 0)));
     }
+    container.appendChild(axis);
   }
 
   function renderCategoryBudgets() {
@@ -497,21 +861,52 @@
     container.replaceChildren();
     if (!state.goals.length) return appendEmpty(container, "No savings goals yet.");
     for (const goal of state.goals) {
-      const row = element("div", undefined, "entry");
+      const row = element("div", undefined, "entry goal-card");
       const info = element("div", undefined, "entry-main");
-      info.append(element("strong", goal.title));
+      const heading = element("div", undefined, "row between wrap");
+      heading.append(element("strong", goal.title));
+      const actions = element("div", undefined, "actions");
+      actions.append(makeButton("Edit", "edit-goal", goal.id));
+      actions.append(makeButton("Delete", "delete-goal", goal.id, "small-action delete"));
+      heading.appendChild(actions);
       const percent = goal.targetAmount > 0 ? Math.min(100, goal.savedAmount / goal.targetAmount * 100) : 0;
+      info.appendChild(heading);
       info.append(element("div", `${money(goal.savedAmount, 0)} / ${money(goal.targetAmount, 0)} (${Math.round(percent)}%)`, "entry-meta"));
       const bar = element("div", " ", "progress");
       const fill = element("div", " ", "progress-fill");
       fill.style.width = `${percent}%`;
+      fill.style.background = "linear-gradient(90deg, #a855f7, #22d3ee)";
       bar.appendChild(fill);
       info.appendChild(bar);
-      const actions = element("div", undefined, "actions");
-      actions.append(makeButton("Add savings", "topup-goal", goal.id));
-      actions.append(makeButton("Edit", "edit-goal", goal.id));
-      actions.append(makeButton("Delete", "delete-goal", goal.id, "small-action delete"));
-      row.append(info, actions);
+      const form = element("form", undefined, "goal-topup");
+      form.dataset.goalId = goal.id;
+      const amount = element("input");
+      amount.className = "field";
+      amount.name = "add_saved";
+      amount.type = "number";
+      amount.min = "0.01";
+      amount.step = "0.01";
+      amount.placeholder = "Add saving (Rs.)";
+      amount.required = true;
+      const source = element("select");
+      source.className = "field";
+      source.name = "from_account";
+      for (const account of ["Bank", "Cash"]) {
+        const option = element("option", account);
+        option.value = account;
+        source.appendChild(option);
+      }
+      const save = element("button", "+ Save", "button green");
+      save.type = "submit";
+      form.append(amount, source, save);
+      const syncLabel = element("label", undefined, "goal-sync");
+      const sync = element("input");
+      sync.type = "checkbox";
+      sync.name = "sync_account";
+      sync.checked = true;
+      syncLabel.append(sync, element("span", "Also record transfer to Savings account"));
+      row.append(info, form);
+      row.appendChild(syncLabel);
       container.appendChild(row);
     }
   }
@@ -557,15 +952,22 @@
     byId("transactionId").value = "";
     byId("transactionDate").value = localDate();
     byId("transactionGoal").value = "";
-    byId("entryTitle").textContent = "Add a transaction";
+    byId("entryTitle").textContent = "Quick Entry";
     byId("saveTransaction").textContent = "Save transaction";
     byId("cancelEdit").classList.add("hidden");
     renderAccountChoices();
+    toggleQuickEntry(false);
+  }
+
+  function toggleQuickEntry(open) {
+    byId("transactionForm").classList.toggle("hidden", !open);
+    byId("toggleQuickEntry").textContent = open ? "Close" : "+ Add";
   }
 
   function editTransaction(id) {
     const tx = state.transactions.find((item) => item.id === id);
     if (!tx) return showStatus("That transaction could not be found.", true);
+    toggleQuickEntry(true);
     byId("transactionId").value = tx.id;
     byId("transactionType").value = tx.type;
     byId("transactionDate").value = tx.date;
@@ -644,6 +1046,7 @@
     byId("recurringNote").value = rule.note || "";
     byId("saveRecurring").textContent = "Save rule";
     byId("cancelRecurring").classList.remove("hidden");
+    byId("recurringFormDetails").open = true;
     byId("recurringForm").scrollIntoView({ behavior: "smooth", block: "center" });
   }
 
@@ -652,6 +1055,7 @@
     byId("recurringId").value = "";
     byId("saveRecurring").textContent = "Add rule";
     byId("cancelRecurring").classList.add("hidden");
+    byId("recurringFormDetails").open = false;
   }
 
   function editGoal(id) {
@@ -663,6 +1067,7 @@
     byId("goalSaved").value = goal.savedAmount;
     byId("saveGoal").textContent = "Save goal";
     byId("cancelGoal").classList.remove("hidden");
+    byId("goalFormDetails").open = true;
     byId("goalForm").scrollIntoView({ behavior: "smooth", block: "center" });
   }
 
@@ -672,6 +1077,7 @@
     byId("goalSaved").value = "0";
     byId("saveGoal").textContent = "Add goal";
     byId("cancelGoal").classList.add("hidden");
+    byId("goalFormDetails").open = false;
   }
 
   function handleAction(button) {
@@ -696,28 +1102,6 @@
       if (!window.confirm("Delete this savings goal? Linked transactions will remain.")) return;
       return updateState((next) => { next.goals = next.goals.filter((goal) => goal.id !== id); });
     }
-    if (action === "topup-goal") {
-      const rawAmount = window.prompt("How much do you want to add to this goal? (Rs.)");
-      if (rawAmount === null) return;
-      const amount = Number(rawAmount);
-      if (!Number.isFinite(amount) || amount <= 0) return showStatus("Enter an amount greater than zero.", true);
-      const fromAccount = window.prompt("Take the amount from Cash or Bank?", "Bank");
-      if (fromAccount === null) return;
-      if (!["Cash", "Bank"].includes(fromAccount)) return showStatus("Choose Cash or Bank as the source account.", true);
-      const syncAccount = window.confirm("Also record this as a transfer into Savings?");
-      return updateState((next) => {
-        const goal = next.goals.find((item) => item.id === id);
-        if (!goal) return;
-        goal.savedAmount += amount;
-        if (syncAccount) {
-          next.transactions.push({
-            id: createId(), type: "transfer", category: "Transfer", account: fromAccount,
-            toAccount: accountWithSource("Savings", fromAccount), amount, date: localDate(),
-            note: `Top-up: ${goal.title}`, goalId: goal.id
-          });
-        }
-      });
-    }
   }
 
   function setTab(tab) {
@@ -731,7 +1115,6 @@
   byId("transactionDate").value = localDate();
   state = loadState();
   render();
-  applyRecurringRules();
 
   document.querySelectorAll(".nav button").forEach((button) => {
     button.addEventListener("click", () => setTab(button.dataset.tab));
@@ -740,13 +1123,37 @@
     setTab("more");
     byId("monthlyBudgetInput").focus();
   });
+  byId("toggleQuickEntry").addEventListener("click", () => {
+    toggleQuickEntry(byId("transactionForm").classList.contains("hidden"));
+  });
+  document.querySelectorAll("button[data-add-amount]").forEach((button) => {
+    button.addEventListener("click", () => {
+      const input = byId("transactionAmount");
+      input.value = String(Number(input.value || 0) + Number(button.dataset.addAmount));
+      input.focus();
+    });
+  });
   byId("transactionType").addEventListener("change", renderAccountChoices);
   byId("fromAccount").addEventListener("change", updateTransferDetails);
   byId("toAccount").addEventListener("change", updateTransferDetails);
   byId("searchEntries").addEventListener("input", renderTransactions);
+  byId("searchDateScope").addEventListener("change", renderTransactions);
   byId("filterType").addEventListener("change", renderTransactions);
   byId("filterCategory").addEventListener("change", renderTransactions);
+  byId("resetFilters").addEventListener("click", () => {
+    byId("searchEntries").value = "";
+    byId("searchDateScope").value = "all";
+    byId("filterType").value = "all";
+    byId("filterCategory").value = "all";
+    renderTransactions();
+  });
   byId("chartType").addEventListener("change", renderCharts);
+  document.querySelectorAll("button[data-chart-type]").forEach((button) => {
+    button.addEventListener("click", () => {
+      byId("chartType").value = button.dataset.chartType;
+      renderCharts();
+    });
+  });
   document.addEventListener("click", (event) => {
     const button = event.target.closest("button[data-action]");
     if (button) handleAction(button);
@@ -811,6 +1218,7 @@
     }
     if (updateState((next) => { next.categoryBudgets[category] = amount; })) {
       byId("categoryLimit").value = "";
+      byId("categoryBudgetDetails").open = false;
       showStatus("Category limit saved.");
     }
   });
@@ -841,7 +1249,8 @@
       (type === "income" ? next.incomeCategories : next.expenseCategories).push({ name, icon });
     })) {
       byId("categoryForm").reset();
-      byId("newCategoryIcon").value = "*";
+      byId("newCategoryIcon").value = "⭐";
+      byId("categoryFormDetails").open = false;
       showStatus("Category added.");
     }
   });
@@ -896,13 +1305,40 @@
     }
   });
   byId("cancelGoal").addEventListener("click", resetGoalForm);
+  byId("goalList").addEventListener("submit", (event) => {
+    const form = event.target.closest("form[data-goal-id]");
+    if (!form) return;
+    event.preventDefault();
+    const amount = Number(form.querySelector('[name="add_saved"]').value);
+    const fromAccount = form.querySelector('[name="from_account"]').value;
+    const syncAccount = form.querySelector('[name="sync_account"]').checked;
+    if (!Number.isFinite(amount) || amount <= 0) {
+      showStatus("Enter a savings amount greater than zero.", true);
+      return;
+    }
+    const goalId = form.dataset.goalId;
+    const saved = updateState((next) => {
+      const goal = next.goals.find((item) => item.id === goalId);
+      if (!goal) return;
+      goal.savedAmount += amount;
+      if (syncAccount) {
+        next.transactions.push({
+          id: createId(), type: "transfer", category: "Transfer", account: fromAccount,
+          toAccount: accountWithSource("Savings", fromAccount), amount, date: localDate(),
+          note: `Top-up: ${goal.title}`, goalId: goal.id
+        });
+      }
+    });
+    if (saved) showStatus("Savings goal updated.");
+  });
 
   byId("exportCsv").addEventListener("click", exportCsv);
   byId("toggleSummary").addEventListener("click", () => {
     const report = byId("summaryReport");
     const show = report.classList.contains("hidden");
     report.classList.toggle("hidden", !show);
-    byId("toggleSummary").textContent = show ? "Hide summary" : "Show summary";
+    byId("copySummary").classList.toggle("hidden", !show);
+    byId("toggleSummary").textContent = show ? "Hide Summary Report" : "Show Summary Report";
   });
   byId("copySummary").addEventListener("click", async () => {
     try {
@@ -948,4 +1384,99 @@
       next.goals = [];
     })) showStatus("Tracked activity deleted. Other settings were kept.");
   });
+
+  byId("authForm").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const email = byId("authEmail").value.trim();
+    const password = byId("authPassword").value;
+    try {
+      const { error } = await cloudClient.auth.signInWithPassword({ email, password });
+      if (error) throw error;
+    } catch (error) {
+      showStatus(`Could not sign in: ${error.message}`, true);
+    }
+  });
+  byId("signUp").addEventListener("click", async () => {
+    if (!byId("authForm").reportValidity()) return;
+    const email = byId("authEmail").value.trim();
+    const password = byId("authPassword").value;
+    if (!email || password.length < 8) {
+      showStatus("Enter a valid email and a password with at least 8 characters.", true);
+      return;
+    }
+    try {
+      const { data, error } = await cloudClient.auth.signUp({
+        email,
+        password,
+        options: { emailRedirectTo: `${location.origin}${location.pathname}` }
+      });
+      if (error) throw error;
+      if (!data.session) showStatus("Account created. Check your email to confirm it, then sign in.");
+    } catch (error) {
+      showStatus(`Could not create account: ${error.message}`, true);
+    }
+  });
+  byId("resetPassword").addEventListener("click", async () => {
+    const email = byId("authEmail").value.trim();
+    if (!email) {
+      showStatus("Enter your email first, then choose Forgot password.", true);
+      return;
+    }
+    try {
+      const { error } = await cloudClient.auth.resetPasswordForEmail(email, {
+        redirectTo: `${location.origin}${location.pathname}`
+      });
+      if (error) throw error;
+      showStatus("Password reset email sent. Open its link on this device to set a new password.");
+    } catch (error) {
+      showStatus(`Could not send the password reset email: ${error.message}`, true);
+    }
+  });
+  byId("passwordUpdateForm").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const password = byId("newPassword").value;
+    if (password.length < 8) {
+      showStatus("Use a password with at least 8 characters.", true);
+      return;
+    }
+    try {
+      const { error } = await cloudClient.auth.updateUser({ password });
+      if (error) throw error;
+      byId("passwordUpdateForm").classList.add("hidden");
+      byId("newPassword").value = "";
+      showStatus("Password updated.");
+    } catch (error) {
+      showStatus(`Could not update your password: ${error.message}`, true);
+    }
+  });
+  byId("signOut").addEventListener("click", async () => {
+    if ((pendingCloudState || cloudSaveInProgress) &&
+        !window.confirm("Some changes may not be synced. Download an unsynced backup before signing out?")) return;
+    if (pendingCloudState || cloudSaveInProgress) downloadUnsyncedBackup();
+    try {
+      const { error } = await cloudClient.auth.signOut();
+      if (error) throw error;
+    } catch (error) {
+      showStatus(`Could not sign out: ${error.message}`, true);
+    }
+  });
+  byId("retrySync").addEventListener("click", retryCloudSave);
+  byId("reloadCloud").addEventListener("click", reloadCloudCopy);
+  byId("downloadUnsynced").addEventListener("click", downloadUnsyncedBackup);
+  byId("importLocalData").addEventListener("click", importDeviceData);
+  document.addEventListener("click", (event) => {
+    const shortcut = event.target.closest("button[data-scroll]");
+    if (!shortcut) {
+      const tabShortcut = event.target.closest("button[data-tab-link]");
+      if (tabShortcut) setTab(tabShortcut.dataset.tabLink);
+      return;
+    }
+    if (shortcut.dataset.tabLink) setTab(shortcut.dataset.tabLink);
+    window.setTimeout(() => {
+      const target = byId(shortcut.dataset.scroll);
+      if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 0);
+  });
+
+  if (!initializeCloud()) applyRecurringRules();
 })();

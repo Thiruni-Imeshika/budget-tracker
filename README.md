@@ -11,18 +11,26 @@ While Flask is running, open <http://127.0.0.1:5000> on the same computer. This 
 
 ## Features
 
-- Set monthly spending limits for individual expense categories from **More**.
-- Review current-month category spending on **Home** and export transactions as CSV.
+- Add expenses, income, and transfers using **Quick Entry**, including common amount shortcuts.
+- Track monthly and category spending limits, starting account balances, recurring entries, and savings goals from **More**.
+- Review category charts, search and filter transactions, and export a summary or CSV.
 - CSV text cells are escaped to reduce spreadsheet formula-injection risk.
 
 ## Free public deployment with GitHub Pages
 
-The static site in `docs/` runs without Flask, a database, or a payment card. The Flask app above remains available for local use. GitHub Pages on GitHub Free requires this repository to be public, so the source code will be visible to everyone.
+The static site in `docs/` runs on GitHub Pages and can use Supabase for email/password accounts and cloud sync. Flask remains available for local use. GitHub Pages on GitHub Free requires this repository to be public, so the source code will be visible to everyone.
 
-1. Push the project to GitHub. Do not commit `.env`, `budget.db`, or database credentials.
-2. On GitHub, open the repository and go to **Settings → Pages**.
-3. Under **Build and deployment**, choose **Deploy from a branch**.
-4. Choose branch `main` and folder `/docs`, then save.
-5. Wait for the Pages deployment to finish. The site URL will be shown on the Pages settings screen.
+### Enable accounts and sync
 
-The Pages version stores each visitor's data in that visitor's browser storage. Data is not sent to GitHub, but it does not sync to another device or browser and cannot be recovered if browser data is cleared. Use **More → Backup and restore** to download a private backup. The Neon database and Render configuration are not used by the Pages version; never publish their connection strings or secrets.
+1. Create a Supabase project on its Free plan. If signup asks you to add a payment card and you do not have one, stop; do not enter payment details.
+2. In Supabase **SQL Editor**, run [`supabase/schema.sql`](./supabase/schema.sql). It creates the per-user data table, row-level security policies, and a version-checked save function.
+3. In Supabase **Authentication → URL Configuration**, set the Site URL and allowed redirect URL to your GitHub Pages address, for example `https://thiruni-imeshika.github.io/budget-tracker/`.
+4. Copy the Supabase **Project URL** and the public **anon/publishable key** into [`docs/supabase-config.js`](./docs/supabase-config.js). These two browser settings are public; do not put a database password or `service_role` key there.
+5. In GitHub, open the repository and choose **Settings → Pages → Build and deployment → Deploy from a branch**. Select branch `main` and folder `/docs`.
+6. After deployment, create an account with an email address, confirm it from the email, and sign in. Use the same account on other devices to sync.
+
+The public browser key is safe to publish only with the included row-level security rules enabled. Never publish a database connection string, password, or service-role key. Free plans have usage limits and Supabase may pause inactive free projects; this is for testing, not sensitive financial records. If Supabase requires a card or paid upgrade, do not continue if you want to keep the project free.
+
+If `docs/supabase-config.js` is left blank, the Pages site remains in local-only mode: data stays in that browser and does not sync. Existing local-only data is kept separately; after signing in, use **Import this device's data** only if you intend to replace that account's cloud copy with it. Concurrent edits from another device are detected; download an unsynced backup before choosing **Use cloud copy**.
+
+Use **More → Save a copy** to download your transactions and settings, then **Restore a saved copy** to bring them back if needed. GitHub Pages does not use the Flask app's Neon or Render configuration.

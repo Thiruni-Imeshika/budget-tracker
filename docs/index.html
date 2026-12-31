@@ -14,41 +14,56 @@
       --border: #2b3a55;
       --text: #f8fafc;
       --muted: #a5b4cf;
-      --blue: #2563eb;
-      --cyan: #38bdf8;
-      --green: #10b981;
-      --red: #fb7185;
-      --amber: #fbbf24;
-      --purple: #a855f7;
+      --blue: #4f7cff;
+      --cyan: #38d6d1;
+      --green: #31d49a;
+      --red: #ff718b;
+      --amber: #ffc857;
+      --purple: #bd7cff;
     }
 
     * { box-sizing: border-box; font-family: "Segoe UI", system-ui, sans-serif; }
     body {
       margin: 0;
       color: var(--text);
-      background: radial-gradient(circle at 15% 0%, #12213b, transparent 38%), var(--bg);
+      background:
+        radial-gradient(circle at 15% 0%, #0d3444 0, transparent 45%),
+        radial-gradient(circle at 90% 10%, #28133e 0, transparent 45%),
+        #050811;
       min-height: 100vh;
       padding-bottom: 82px;
+      display: flex;
+      justify-content: center;
     }
     button, input, select { font: inherit; }
     button, a { -webkit-tap-highlight-color: transparent; }
     button { cursor: pointer; }
-    .app { max-width: 760px; margin: auto; }
+    .app {
+      width: 100%;
+      max-width: 440px;
+      min-height: 100vh;
+      margin: 0 auto;
+      padding-bottom: 78px;
+      background: linear-gradient(180deg, #0b1120 0%, #070b14 100%);
+      box-shadow: 0 0 50px #0000008c;
+    }
     .topbar {
       position: sticky; top: 0; z-index: 3; display: flex; justify-content: space-between;
       align-items: center; gap: 12px; padding: 14px 16px;
-      background: #111827f2; border-bottom: 1px solid var(--border); backdrop-filter: blur(10px);
+      background: linear-gradient(135deg, #2563eb47, #7c3aed38), #111827f2;
+      border-bottom: 1px solid #7dd3fc38; backdrop-filter: blur(10px);
     }
-    .brand { font-size: 20px; font-weight: 800; }
-    .balance-pill { padding: 7px 11px; border: 1px solid #38bdf866; border-radius: 999px; color: #bae6fd; font-size: 13px; font-weight: 700; }
+    .brand { font-size: 20px; font-weight: 800; background: linear-gradient(90deg, #f8fafc, #7dd3fc, #d8b4fe); background-clip: text; color: transparent; }
+    .balance-pill { padding: 7px 11px; border: 1px solid #38bdf866; border-radius: 999px; color: #bae6fd; background: linear-gradient(135deg, #10b98138, #38bdf838); font-size: 13px; font-weight: 700; }
     .notice { margin: 12px 14px 0; padding: 11px 13px; border: 1px solid #fbbf2466; border-radius: 12px; background: #fbbf2414; color: #fde68a; font-size: 13px; line-height: 1.5; }
     .status { display: none; margin: 12px 14px 0; padding: 10px 12px; border-radius: 10px; font-size: 14px; }
     .status.visible { display: block; }
     .status.error { border: 1px solid #fb718577; background: #fb71851c; color: #fecdd3; }
     .status.success { border: 1px solid #10b98177; background: #10b9811c; color: #a7f3d0; }
-    .panel { margin: 12px 14px; padding: 14px; border: 1px solid var(--border); border-radius: 15px; background: linear-gradient(160deg, #172033ed, #111827f5); }
+    .panel { margin: 11px 12px; padding: 13px; border: 1px solid var(--border); border-radius: 16px; background: linear-gradient(160deg, #172033eb, #111827f5); box-shadow: 0 8px 24px #02061733; }
     .panel-title { margin: 0 0 8px; font-size: 17px; }
     .muted { color: var(--muted); font-size: 13px; line-height: 1.5; }
+    .small-muted { color: var(--muted); font-size: 12px; line-height: 1.45; }
     .field-label { display: block; margin: 0 0 5px; color: #bae6fd; font-size: 12px; font-weight: 700; }
     .field { min-width: 0; width: 100%; padding: 10px; color: var(--text); background: var(--card); border: 1px solid var(--border); border-radius: 9px; }
     .field:focus { outline: 2px solid #38bdf866; border-color: var(--cyan); }
@@ -69,10 +84,14 @@
     .hidden { display: none !important; }
     .summary-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
     .summary-card { min-width: 0; padding: 10px; border: 1px solid var(--border); border-radius: 11px; background: var(--card); }
+    .summary-card:nth-child(1) { border-color: #31d49a77; background: linear-gradient(145deg, #104b4266, var(--card)); }
+    .summary-card:nth-child(2) { border-color: #ff718b77; background: linear-gradient(145deg, #542a4266, var(--card)); }
+    .summary-card:nth-child(3) { border-color: #7c9aff77; background: linear-gradient(145deg, #293d6866, var(--card)); }
     .summary-card .label { color: var(--muted); font-size: 12px; }
     .summary-card .value { margin-top: 4px; font-size: 15px; font-weight: 800; overflow-wrap: anywhere; }
     .progress { height: 9px; margin: 8px 0 5px; overflow: hidden; border-radius: 999px; background: #080d17; }
     .progress-fill { height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--green), var(--cyan)); }
+    .progress-fill.warning { background: linear-gradient(90deg, #f59e0b, #fbbf24); }
     .progress-fill.over { background: linear-gradient(90deg, #f43f5e, var(--red)); }
     .entry { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 8px; padding: 11px; border: 1px solid var(--border); border-radius: 11px; background: var(--card); }
     .entry.duplicate { border-left: 4px solid var(--amber); }
@@ -88,13 +107,57 @@
     .small-action.delete { color: #fda4af; }
     details { margin-top: 9px; padding: 10px 11px; border: 1px solid var(--border); border-radius: 11px; background: var(--card); }
     summary { cursor: pointer; color: #7dd3fc; font-weight: 700; font-size: 14px; }
-    .nav { position: fixed; z-index: 4; bottom: 0; left: 50%; transform: translateX(-50%); width: min(100%, 760px); height: 64px; display: grid; grid-template-columns: repeat(3, 1fr); background: #111827f5; border-top: 1px solid var(--border); }
+    .nav { position: fixed; z-index: 4; bottom: 0; left: 50%; transform: translateX(-50%); width: min(100%, 440px); height: 64px; display: grid; grid-template-columns: repeat(3, 1fr); background: #111827f5; border-top: 1px solid var(--border); }
     .nav button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border: 0; background: transparent; color: var(--muted); font-weight: 700; }
     .nav-icon { font-size: 19px; line-height: 1; }
     .nav button.active { color: var(--cyan); background: linear-gradient(180deg, #38bdf822, transparent); }
-    .bar-row { display: grid; grid-template-columns: minmax(70px, 1fr) 3fr auto; align-items: center; gap: 8px; margin: 10px 0; font-size: 13px; }
+    .quick-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
+    .quick-link { min-height: 48px; justify-content: flex-start; color: var(--text); border: 1px solid var(--border); background: linear-gradient(135deg, #243452, #192237); }
+    .quick-link:nth-child(3n + 1) { border-color: #38d6d177; }
+    .quick-link:nth-child(3n + 2) { border-color: #bd7cff77; }
+    .quick-link:nth-child(3n) { border-color: #ffc85777; }
+    .account-panel { border-color: #38d6d177; background: linear-gradient(145deg, #133b4b, #172033); }
+    .sync-indicator { color: #a5b4cf; font-size: 13px; }
+    .sync-indicator.synced { color: #6ee7b7; }
+    .sync-indicator.problem { color: #fda4af; }
+    .bar-row { display: grid; grid-template-columns: minmax(55px, 1fr) 3fr auto; align-items: center; gap: 8px; margin: 10px 0; font-size: 13px; }
     .bar-track { height: 12px; overflow: hidden; border-radius: 99px; background: #080d17; }
     .bar-value { height: 100%; border-radius: inherit; background: linear-gradient(90deg, #2563eb, var(--cyan)); }
+    .chart-axis { display: flex; justify-content: space-between; gap: 5px; margin: 3px 4px 10px 63px; color: #64748b; font-size: 10px; }
+    .alert-bar { display: block; width: calc(100% - 24px); margin: 11px 12px 0; padding: 11px 13px; border: 1px solid #10b98180; border-radius: 14px; text-align: left; color: #a7f3d0; background: linear-gradient(135deg, #10b98138, #06b6d426); font-size: 13px; font-weight: 700; }
+    .alert-bar.warning { border-color: #fbbf2480; color: #fde68a; background: linear-gradient(135deg, #f59e0b3d, #fb718526); }
+    .alert-bar.over { border-color: #fb718580; color: #fecdd3; background: linear-gradient(135deg, #ef44443d, #be185d33); }
+    .progress-track { height: 9px; margin-top: 8px; overflow: hidden; border-radius: 999px; background: #070b14bf; }
+    .progress-fill.over { background: linear-gradient(90deg, #f43f5e, #fb7185); }
+    .quick-entry { border-color: #38bdf866; }
+    .quick-entry .button { min-width: 54px; }
+    .quick-amounts { margin: 8px 0; }
+    .cat-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 10px 0; }
+    .cat-tile { min-height: 64px; padding: 8px 4px; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 4px; border: 1px solid var(--border); border-radius: 12px; color: var(--text); background: var(--card); font-size: 12px; font-weight: 700; }
+    .cat-tile.selected { border-color: var(--cyan); background: linear-gradient(135deg, #38bdf83d, #a855f738); }
+    .chart-panel { margin-bottom: 12px; }
+    .chart-switch { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+    .chart-switch button.active-expense { background: linear-gradient(135deg, #2563eb, #06b6d4); color: white; }
+    .chart-switch button.active-income { background: linear-gradient(135deg, #059669, #34d399); color: #052e16; }
+    .chart-totals .entry { border-left: 4px solid var(--cyan); }
+    .goal-card { display: block; border-left: 4px solid var(--purple); background: linear-gradient(145deg, #7c3aed24, var(--card)); }
+    .goal-topup { display: grid; grid-template-columns: minmax(0, 1fr) 94px 54px; gap: 7px; margin-top: 9px; }
+    .goal-topup .field { padding: 8px; }
+    .goal-sync { display: flex; align-items: center; gap: 7px; margin-top: 7px; color: var(--muted); font-size: 12px; }
+    .goal-sync input { width: auto; }
+    .report-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .report-button { background: linear-gradient(135deg, #1d4ed8, #7c3aed); }
+    details.accordion { margin: 8px 0; padding: 10px 11px; border: 1px solid var(--border); border-radius: 12px; background: var(--card); }
+    details.accordion > summary { cursor: pointer; color: #7dd3fc; font-weight: 700; font-size: 14px; list-style: none; }
+    details.accordion > summary::-webkit-details-marker { display: none; }
+    .account-summary-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 8px; }
+    .mini-card { min-width: 0; padding: 10px; border: 1px solid var(--border); border-radius: 12px; background: var(--card); }
+    .mini-label { color: var(--muted); font-size: 12px; }
+    .mini-val { margin-top: 3px; font-size: 15px; font-weight: 700; overflow-wrap: anywhere; }
+    .acc-cash { border-left: 4px solid #10b981; background: linear-gradient(135deg, #10b98124, var(--card)); }
+    .acc-bank { border-left: 4px solid #38bdf8; background: linear-gradient(135deg, #38bdf824, var(--card)); }
+    .acc-card { border-left: 4px solid #f59e0b; background: linear-gradient(135deg, #f59e0b24, var(--card)); }
+    .acc-savings { border-left: 4px solid #a855f7; background: linear-gradient(135deg, #a855f729, var(--card)); }
     .account-row, .setting-row { display: flex; justify-content: space-between; gap: 10px; padding: 8px 0; border-bottom: 1px dashed var(--border); }
     .account-row:last-child, .setting-row:last-child { border-bottom: 0; }
     .actions { display: flex; justify-content: flex-end; gap: 5px; flex-wrap: wrap; }
@@ -102,11 +165,17 @@
     .file-input { display: none; }
     @media (max-width: 420px) {
       .grid-3 { grid-template-columns: 1fr 1fr; }
-      .summary-grid { grid-template-columns: 1fr; }
-      .bar-row { grid-template-columns: 75px 1fr; }
+      .summary-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
+      .summary-card { padding: 8px 6px; }
+      .summary-card .value { font-size: 13px; }
+      .quick-grid { grid-template-columns: 1fr 1fr; }
+      .bar-row { grid-template-columns: 55px 1fr; }
       .bar-row .bar-total { grid-column: 2; text-align: right; }
+      .goal-topup { grid-template-columns: minmax(0, 1fr) 82px 50px; }
     }
   </style>
+  <script src="./supabase-config.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
   <script src="./app.js" defer></script>
 </head>
 <body>
@@ -116,22 +185,80 @@
       <div id="topBalance" class="balance-pill">Balance: Rs. 0.00</div>
     </header>
 
-    <div class="notice">
-      Your entries are stored only in this browser on this device. They are not uploaded or synced.
-      Use <strong>More → Backup</strong> regularly; clearing browser data can erase your records.
+    <div id="storageNotice" class="notice">
+      Local-only mode: entries stay in this browser and do not sync. Set up Supabase to enable accounts and cloud sync.
     </div>
     <div id="status" class="status" role="status" aria-live="polite"></div>
-    <main>
-      <section id="homeTab">
-        <div class="panel">
-          <div class="row between">
-            <h1 class="panel-title">Monthly spending</h1>
-            <button id="editBudgetShortcut" class="button neutral" type="button">Set limit</button>
+    <section id="accountPanel" class="panel account-panel hidden" aria-labelledby="accountTitle">
+      <h1 id="accountTitle" class="panel-title">Your account</h1>
+      <p class="muted">Sign in to keep your budget data in your account and access it on another device.</p>
+      <div id="authSignedOut">
+        <form id="authForm">
+          <div class="field-wrap">
+            <label class="field-label" for="authEmail">Email</label>
+            <input id="authEmail" class="field" type="email" autocomplete="email" required>
           </div>
-          <div id="monthlyBudgetText" class="muted"></div>
-          <div class="progress"><div id="monthlyBudgetProgress" class="progress-fill"></div></div>
-          <div id="categoryBudgetSummary"></div>
+          <div class="field-wrap">
+            <label class="field-label" for="authPassword">Password</label>
+            <input id="authPassword" class="field" type="password" autocomplete="current-password" minlength="8" required>
+          </div>
+          <div class="row wrap">
+            <button id="signIn" class="button primary" type="submit">Sign in</button>
+            <button id="signUp" class="button purple" type="button">Create account</button>
+            <button id="resetPassword" class="button neutral" type="button">Forgot password?</button>
+          </div>
+        </form>
+      </div>
+      <div id="authSignedIn" class="hidden">
+        <div class="row between wrap">
+          <span id="signedInEmail" class="muted"></span>
+          <button id="signOut" class="button neutral" type="button">Sign out</button>
         </div>
+        <p id="syncIndicator" class="sync-indicator" role="status" aria-live="polite">Loading your saved data…</p>
+        <div id="syncActions" class="row wrap hidden">
+          <button id="retrySync" class="button primary" type="button">Retry sync</button>
+          <button id="downloadUnsynced" class="button neutral" type="button">Download unsynced backup</button>
+          <button id="reloadCloud" class="button neutral hidden" type="button">Use cloud copy</button>
+        </div>
+        <div id="localImport" class="hidden">
+          <p class="muted">This browser already has local-only data. Importing it will replace the current cloud copy for this account.</p>
+          <button id="importLocalData" class="button purple" type="button">Import this device's data</button>
+        </div>
+        <form id="passwordUpdateForm" class="hidden">
+          <label class="field-label" for="newPassword">Choose a new password</label>
+          <div class="row">
+            <input id="newPassword" class="field" type="password" autocomplete="new-password" minlength="8" required>
+            <button class="button primary" type="submit">Update password</button>
+          </div>
+        </form>
+      </div>
+    </section>
+    <main id="trackerContent">
+      <section id="homeTab">
+        <button id="editBudgetShortcut" class="alert-bar" type="button">
+          <span id="monthlyBudgetText"></span>
+          <div class="progress-track"><div id="monthlyBudgetProgress" class="progress-fill"></div></div>
+          <span class="small-muted">Tap to edit limit</span>
+        </button>
+        <div id="categoryBudgetSummary"></div>
+
+        <details class="panel accordion" id="searchPanel">
+          <summary>Search entries</summary>
+          <div class="grid-2" style="margin-top:10px;">
+            <div class="field-wrap">
+              <label class="field-label" for="searchEntries">Search</label>
+              <input id="searchEntries" class="field" placeholder="Month, date, category, account, or note">
+            </div>
+            <div class="field-wrap">
+              <label class="field-label" for="searchDateScope">Search scope</label>
+              <select id="searchDateScope" class="field">
+                <option value="all">All entries</option>
+                <option value="month">This month</option>
+              </select>
+            </div>
+          </div>
+          <button id="resetFilters" class="button neutral" type="button">Reset search and filters</button>
+        </details>
 
         <div class="panel">
           <h2 class="panel-title">Overview</h2>
@@ -144,11 +271,23 @@
             <summary>Account balances</summary>
             <div id="accountBalances" class="muted"></div>
           </details>
+          <div class="quick-grid" aria-label="Quick links">
+            <button class="button quick-link" data-tab-link="charts" type="button">📊 View charts</button>
+            <button class="button quick-link" data-tab-link="more" data-scroll="budgetPanel" type="button">🎯 Spending limits</button>
+            <button class="button quick-link" data-tab-link="more" data-scroll="goalsPanel" type="button">🌱 Savings goals</button>
+            <button class="button quick-link" data-tab-link="more" data-scroll="recurringPanel" type="button">🔁 Recurring entries</button>
+          </div>
         </div>
 
-        <div class="panel" id="entryPanel">
-          <h2 id="entryTitle" class="panel-title">Add a transaction</h2>
-          <form id="transactionForm">
+        <div class="panel quick-entry" id="entryPanel">
+          <div class="row between">
+            <div>
+              <h2 id="entryTitle" class="panel-title">Quick Entry</h2>
+              <div class="muted">Add an expense, income, or transfer</div>
+            </div>
+            <button id="toggleQuickEntry" class="button primary" type="button">+ Add</button>
+          </div>
+          <form id="transactionForm" class="hidden">
             <input id="transactionId" type="hidden">
             <div class="grid-2">
               <div class="field-wrap">
@@ -189,12 +328,19 @@
               </div>
             </div>
             <div id="categoryWrap" class="field-wrap">
-              <label class="field-label" for="transactionCategory">Category</label>
-              <select id="transactionCategory" class="field"></select>
+              <span class="field-label">Category</span>
+              <div id="transactionCategoryTiles" class="cat-grid"></div>
+              <select id="transactionCategory" class="field hidden" aria-label="Category"></select>
             </div>
             <div class="field-wrap">
               <label class="field-label" for="transactionAmount">Amount (Rs.)</label>
               <input id="transactionAmount" class="field" type="number" min="0.01" step="0.01" inputmode="decimal" required>
+            </div>
+            <div class="grid-2 quick-amounts">
+              <button class="button neutral" data-add-amount="500" type="button">+500</button>
+              <button class="button neutral" data-add-amount="1000" type="button">+1,000</button>
+              <button class="button neutral" data-add-amount="2500" type="button">+2,500</button>
+              <button class="button neutral" data-add-amount="5000" type="button">+5,000</button>
             </div>
             <div class="field-wrap">
               <label class="field-label" for="transactionNote">Note (optional)</label>
@@ -209,58 +355,70 @@
 
         <div class="panel">
           <div class="row between wrap">
-            <h2 class="panel-title">Transactions</h2>
-            <div class="row">
-              <button id="exportCsv" class="button neutral" type="button">Download CSV</button>
-              <button id="toggleSummary" class="button neutral" type="button">Show summary</button>
+            <h2 class="panel-title">Transactions <span id="transactionCount"></span></h2>
+          </div>
+          <details class="accordion">
+            <summary>Filter transactions</summary>
+            <div class="grid-2" style="margin-top:10px;">
+              <div class="field-wrap"><label class="field-label" for="filterType">Type</label><select id="filterType" class="field"><option value="all">All types</option><option value="expense">Expenses</option><option value="income">Income</option><option value="transfer">Transfers</option></select></div>
+              <div class="field-wrap"><label class="field-label" for="filterCategory">Category</label><select id="filterCategory" class="field"><option value="all">All categories</option></select></div>
             </div>
-          </div>
-          <div class="grid-2">
-            <div class="field-wrap"><label class="field-label" for="searchEntries">Search</label><input id="searchEntries" class="field" placeholder="Date, month, category, account, note"></div>
-            <div class="field-wrap"><label class="field-label" for="filterType">Type</label><select id="filterType" class="field"><option value="all">All types</option><option value="expense">Expenses</option><option value="income">Income</option><option value="transfer">Transfers</option></select></div>
-          </div>
-          <div class="field-wrap"><label class="field-label" for="filterCategory">Category</label><select id="filterCategory" class="field"><option value="all">All categories</option></select></div>
+          </details>
           <div id="transactionList"></div>
           <div id="summaryReport" class="summary-card hidden" aria-live="polite"></div>
-          <button id="copySummary" class="button green full" type="button">Copy summary</button>
+          <button id="copySummary" class="button green full hidden" type="button">Copy summary</button>
+        </div>
+        <div class="panel report-actions">
+          <button id="toggleSummary" class="button report-button" type="button">Show summary report</button>
+          <button id="exportCsv" class="button report-button" type="button">Download CSV</button>
         </div>
       </section>
 
       <section id="chartsTab" class="hidden">
         <div class="panel">
-          <h1 class="panel-title">Category totals</h1>
-          <div class="field-wrap">
-            <label class="field-label" for="chartType">Show</label>
-            <select id="chartType" class="field"><option value="expense">Expenses</option><option value="income">Income</option></select>
+          <div class="chart-switch">
+            <button id="expenseChartButton" class="button neutral active-expense" data-chart-type="expense" type="button">Expense Chart</button>
+            <button id="incomeChartButton" class="button neutral" data-chart-type="income" type="button">Income Chart</button>
           </div>
+          <h1 id="chartHeading" class="panel-title">Expense by Category</h1>
+          <select id="chartType" class="hidden" aria-label="Chart type"><option value="expense">Expenses</option><option value="income">Income</option></select>
           <div id="categoryChart"></div>
+        </div>
+        <div class="panel chart-totals">
+          <h2 class="panel-title">Category Totals</h2>
+          <div id="categoryTotals"></div>
         </div>
       </section>
 
       <section id="moreTab" class="hidden">
         <div class="panel" id="budgetPanel">
           <h1 class="panel-title">Monthly spending limit</h1>
+          <p class="muted">Get a warning when your expenses approach this amount.</p>
           <form id="monthlyBudgetForm" class="row">
             <input id="monthlyBudgetInput" class="field" type="number" min="0.01" step="0.01" required>
             <button class="button primary" type="submit">Save</button>
           </form>
         </div>
 
-        <div class="panel">
-          <h2 class="panel-title">Category limits</h2>
-          <form id="categoryBudgetForm">
-            <div class="grid-2">
-              <select id="budgetCategory" class="field" required></select>
-              <input id="categoryLimit" class="field" type="number" min="0.01" step="0.01" placeholder="Limit (Rs.)" required>
-            </div>
-            <button class="button primary full" type="submit">Save or update limit</button>
-          </form>
+        <div class="panel" id="categoryBudgetPanel">
+          <h2 class="panel-title">Category spending limits</h2>
+          <p class="muted">Set a monthly expense limit for a category. Existing limits update when you choose that category again.</p>
+          <details id="categoryBudgetDetails" class="accordion">
+            <summary>+ Add or update a limit</summary>
+            <form id="categoryBudgetForm" style="margin-top:10px;">
+              <div class="grid-2">
+                <select id="budgetCategory" class="field" required></select>
+                <input id="categoryLimit" class="field" type="number" min="0.01" step="0.01" placeholder="Limit (Rs.)" required>
+              </div>
+              <button class="button primary full" type="submit">Save limit</button>
+            </form>
+          </details>
           <div id="categoryBudgets"></div>
         </div>
 
-        <div class="panel">
+        <div class="panel" id="balancesPanel">
           <h2 class="panel-title">Starting balances</h2>
-          <p class="muted">Enter the amount in each account when you started. Use a negative amount for card debt.</p>
+          <p class="muted">Enter what you had in each account when you started. Use a negative amount for card debt.</p>
           <form id="openingBalancesForm">
             <div class="grid-2">
               <label class="field-wrap"><span class="field-label">Cash (Rs.)</span><input id="openingCash" class="field" type="number" step="0.01" required></label>
@@ -272,70 +430,79 @@
           </form>
         </div>
 
-        <div class="panel">
+        <div class="panel" id="categoriesPanel">
           <h2 class="panel-title">Custom categories</h2>
-          <form id="categoryForm" class="grid-2">
-            <select id="newCategoryType" class="field"><option value="expense">Expense</option><option value="income">Income</option></select>
-            <input id="newCategoryName" class="field" maxlength="40" placeholder="Category name" required>
-            <input id="newCategoryIcon" class="field" maxlength="4" value="*" aria-label="Category icon">
-            <button class="button primary" type="submit">Add category</button>
-          </form>
+          <details id="categoryFormDetails" class="accordion">
+            <summary>+ Add custom category</summary>
+            <form id="categoryForm" class="grid-2" style="margin-top:10px;">
+              <select id="newCategoryType" class="field"><option value="expense">Expense</option><option value="income">Income</option></select>
+              <input id="newCategoryName" class="field" maxlength="40" placeholder="Category name" required>
+              <input id="newCategoryIcon" class="field" maxlength="4" value="⭐" aria-label="Category icon">
+              <button class="button primary" type="submit">Add category</button>
+            </form>
+          </details>
           <div id="customCategories"></div>
         </div>
 
-        <div class="panel">
+        <div class="panel" id="recurringPanel">
           <h2 class="panel-title">Automatic monthly entries</h2>
           <p class="muted">Rules are applied once per month the next time this tracker is opened on or after the selected day.</p>
-          <form id="recurringForm">
-            <input id="recurringId" type="hidden">
-            <div class="grid-2">
-              <select id="recurringType" class="field"><option value="expense">Expense</option><option value="income">Income</option></select>
-              <input id="recurringCategory" class="field" maxlength="40" placeholder="Category" required>
-            </div>
-            <div class="grid-3">
-              <input id="recurringAmount" class="field" type="number" min="0.01" step="0.01" placeholder="Amount" required>
-              <input id="recurringDay" class="field" type="number" min="1" max="28" placeholder="Day (1-28)" required>
-              <select id="recurringAccount" class="field"></select>
-            </div>
-            <input id="recurringNote" class="field" maxlength="200" placeholder="Note (optional)">
-            <div class="row">
-              <button id="saveRecurring" class="button primary" type="submit">Add rule</button>
-              <button id="cancelRecurring" class="button neutral hidden" type="button">Cancel</button>
-            </div>
-          </form>
+          <details id="recurringFormDetails" class="accordion">
+            <summary>+ Add recurring rule</summary>
+            <form id="recurringForm" style="margin-top:10px;">
+              <input id="recurringId" type="hidden">
+              <div class="grid-2">
+                <select id="recurringType" class="field"><option value="expense">Expense</option><option value="income">Income</option></select>
+                <input id="recurringCategory" class="field" maxlength="40" placeholder="Category" required>
+              </div>
+              <div class="grid-3">
+                <input id="recurringAmount" class="field" type="number" min="0.01" step="0.01" placeholder="Amount" required>
+                <input id="recurringDay" class="field" type="number" min="1" max="28" placeholder="Day (1-28)" required>
+                <select id="recurringAccount" class="field"></select>
+              </div>
+              <input id="recurringNote" class="field" maxlength="200" placeholder="Note (optional)">
+              <div class="row">
+                <button id="saveRecurring" class="button primary" type="submit">Add rule</button>
+                <button id="cancelRecurring" class="button neutral hidden" type="button">Cancel</button>
+              </div>
+            </form>
+          </details>
           <div id="recurringList"></div>
         </div>
 
-        <div class="panel">
+        <div class="panel" id="goalsPanel">
           <h2 class="panel-title">Savings goals</h2>
-          <form id="goalForm">
-            <input id="goalId" type="hidden">
-            <div class="grid-2">
-              <input id="goalTitle" class="field" maxlength="60" placeholder="Goal name" required>
-              <input id="goalTarget" class="field" type="number" min="0.01" step="0.01" placeholder="Target (Rs.)" required>
-            </div>
-            <input id="goalSaved" class="field" type="number" min="0" step="0.01" value="0" placeholder="Already saved (Rs.)" required>
-            <div class="row">
-              <button id="saveGoal" class="button primary" type="submit">Add goal</button>
-              <button id="cancelGoal" class="button neutral hidden" type="button">Cancel</button>
-            </div>
-          </form>
+          <details id="goalFormDetails" class="accordion">
+            <summary>+ Add savings goal</summary>
+            <form id="goalForm" style="margin-top:10px;">
+              <input id="goalId" type="hidden">
+              <div class="grid-2">
+                <input id="goalTitle" class="field" maxlength="60" placeholder="Goal name" required>
+                <input id="goalTarget" class="field" type="number" min="0.01" step="0.01" placeholder="Target (Rs.)" required>
+              </div>
+              <input id="goalSaved" class="field" type="number" min="0" step="0.01" value="0" placeholder="Already saved (Rs.)" required>
+              <div class="row">
+                <button id="saveGoal" class="button primary" type="submit">Add goal</button>
+                <button id="cancelGoal" class="button neutral hidden" type="button">Cancel</button>
+              </div>
+            </form>
+          </details>
           <div id="goalList"></div>
         </div>
 
-        <div class="panel">
-          <h2 class="panel-title">Backup and restore</h2>
-          <p class="muted">Download a private JSON backup to keep a copy of your transactions and settings. Store it somewhere safe.</p>
+        <div class="panel" id="backupPanel">
+          <h2 class="panel-title">Save or restore your data</h2>
+          <p class="muted">Your entries are saved automatically in this browser. If you sign in, they also sync to your account. Save a copy to move your data to another device or restore it if browser data is cleared.</p>
           <div class="row wrap">
-            <button id="downloadBackup" class="button primary" type="button">Download backup</button>
-            <button id="chooseBackup" class="button neutral" type="button">Restore backup</button>
+            <button id="downloadBackup" class="button primary" type="button">Save a copy</button>
+            <button id="chooseBackup" class="button neutral" type="button">Restore a saved copy</button>
             <input id="backupFile" class="file-input" type="file" accept="application/json,.json">
           </div>
         </div>
 
         <div class="panel">
           <details>
-            <summary>Delete tracked activity</summary>
+            <summary>Reset tracked activity</summary>
             <p class="muted">Permanently removes transactions, recurring rules, and savings goals. Starting balances, categories, and budget limits stay.</p>
             <button id="clearData" class="button danger full" type="button">Delete tracked activity</button>
           </details>
@@ -343,7 +510,7 @@
       </section>
     </main>
   </div>
-  <nav class="nav" aria-label="Main navigation">
+  <nav id="mainNav" class="nav" aria-label="Main navigation">
     <button class="active" data-tab="home" type="button"><span class="nav-icon" aria-hidden="true">&#127968;</span>Home</button>
     <button data-tab="charts" type="button"><span class="nav-icon" aria-hidden="true">&#128202;</span>Charts</button>
     <button data-tab="more" type="button"><span class="nav-icon" aria-hidden="true">&#9881;&#65039;</span>More</button>
