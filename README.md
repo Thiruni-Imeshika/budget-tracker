@@ -1,13 +1,19 @@
 # Budget Tracker
 
-## Run locally
+## Open the app online
+
+Use the live GitHub Pages app: **[Open Budget Tracker](https://thiruni-imeshika.github.io/budget-tracker/)**.
+
+The link above is for the public website. Your data stays in the browser you use unless cloud sync is enabled; see [Enable accounts and sync](#enable-accounts-and-sync) below.
+
+## Run the Flask version locally
 
 ```powershell
 python -m pip install -r requirements.txt
 python app.py
 ```
 
-While Flask is running, open <http://127.0.0.1:5000> on the same computer. This local-only address is not the public GitHub Pages URL. Local development uses `budget.db`.
+After starting Flask, open <http://127.0.0.1:5000> on the same computer. This address only works on your computer and is not the public website link above. Local development uses `budget.db`.
 
 ## Features
 
