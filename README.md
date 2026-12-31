@@ -13,7 +13,7 @@ python -m pip install -r requirements.txt
 python app.py
 ```
 
-After starting Flask, open <http://127.0.0.1:5000> on the same computer. This address only works on your computer and is not the public website link above. Local development uses `budget.db`.
+After starting Flask, open <http://127.0.0.1:8003> on the same computer. This address only works on your computer and is not the public website link above. Local development uses `budget.db`.
 
 ## Features
 
