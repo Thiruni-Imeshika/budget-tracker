@@ -363,21 +363,21 @@
     const publicKey = settings.anonKey || settings.publishableKey;
     if (!settings.url && !publicKey) return false;
     if (!settings.url || !publicKey) {
-      showStatus("Supabase setup needs both the Project URL and the public anon/publishable key.", true);
+      showStatus("Online accounts haven't been set up yet. Your data will stay saved on this device.", true);
       return false;
     }
     if (!window.supabase || typeof window.supabase.createClient !== "function") {
-      showStatus("The Supabase client could not load. Check your internet connection; no cloud sync is active.", true);
+      showStatus("Account sign-in couldn't be loaded. Check your internet connection; your data is still saved on this device.", true);
       return false;
     }
     try {
       cloudClient = window.supabase.createClient(settings.url, publicKey);
     } catch (error) {
-      showStatus(`Supabase configuration is invalid: ${error.message}`, true);
+      showStatus("Account sign-in setup is invalid. Contact the app owner.", true);
       return false;
     }
 
-    byId("storageNotice").textContent = "Cloud sync is enabled for signed-in accounts. Use a strong password and sign out on shared devices.";
+    byId("storageNotice").textContent = "Your budget can sync across devices when you sign in. Use a strong password and sign out on shared devices.";
     byId("accountPanel").classList.remove("hidden");
     byId("trackerContent").classList.add("hidden");
     byId("mainNav").classList.add("hidden");

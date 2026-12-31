@@ -15,6 +15,17 @@ python app.py
 
 After starting Flask, open <http://127.0.0.1:5000> on the same computer. This address only works on your computer and is not the public website link above. Local development uses `budget.db`.
 
+## Build the Android app
+
+The Android app packages the existing `docs/` interface and keeps budget data on that device. Uninstalling the app removes its local data; export a copy first from **More → Save or restore your data**. Install Node.js 24 and Android Studio with Android SDK Platform 37, Build Tools 37.0.0, and Platform Tools. The Android Emulator is not required. Then run:
+
+```powershell
+npm install
+npm run android:apk
+```
+
+The APK is written to `android/app/build/outputs/apk/debug/app-debug.apk`. Copy it to your Android phone, open the file, allow installs from that file source if Android asks, and install it. This installs the app directly without publishing it to Google Play.
+
 ## Features
 
 - Add expenses, income, and transfers using **Quick Entry**, including common amount shortcuts.
