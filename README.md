@@ -28,18 +28,20 @@ The APK is written to `android/app/build/outputs/apk/debug/app-debug.apk`. Copy 
 
 ## Features
 
-- Add expenses, income, and transfers using **Quick Entry**, including common amount shortcuts.
-- Track monthly and category spending limits, starting account balances, recurring entries, and savings goals from **More**.
+- Add expenses, income, and transfers using the streamlined **Quick Entry** form.
+- Review recent transactions on **Home**, with income and expenses shown in distinct colors.
+- Manage account balances, spending limits, and savings goals in their own bottom-navigation tabs.
+- Manage custom categories, recurring entries, and data backups from **More**.
 - Review category charts, search and filter transactions, and export a summary or CSV.
 - CSV text cells are escaped to reduce spreadsheet formula-injection risk.
 
 ## User guide
 
 1. Open the [live Budget Tracker](https://thiruni-imeshika.github.io/budget-tracker/).
-2. On **Home**, select **+ Add** in **Quick Entry**. Choose expense, income, or transfer; enter the date, account, category (when applicable), amount, and an optional note. Select **Save transaction**. For a transfer, choose different source and destination accounts.
-3. Open **More** to set a monthly spending limit or category limits. The Home screen shows spending progress and warnings as you approach a limit.
-4. In **More**, add automatic monthly entry rules or savings goals if you want to track them.
-5. Use **Charts** to review expense or income by category. On **Home**, search or filter transactions, show a summary report, or download a CSV.
+2. On **Home**, select **+ Add** in **Quick Entry**. Choose expense, income, or transfer; enter the amount, category (when applicable), and account. Select **Save transaction**. For a transfer, choose a different destination account. Use **Date, note, and other details** for an earlier date or extra details.
+3. Recent transactions appear on **Home**. Select **View all transactions** to see the full list, or open **Search and filter transactions** to find entries. Use a transaction's three-dot menu to edit or delete it.
+4. Use **Accounts** to review account balances and update starting balances. Use **Budgets** to set a monthly limit or category limits; spending progress and warnings appear there.
+5. Use **Charts** to review expense or income by category. Use **Goals** to add and track savings goals. **More** contains custom categories, recurring entries, and data backups.
 6. To protect or move your data, go to **More → Save or restore your data → Save a copy**. To bring data back, choose **Restore a saved copy** and select a Budget Tracker backup file. Restoring replaces the data currently in that browser.
 
 The public website currently saves data in the browser you use; it does not automatically sync data to other devices. Save a backup before clearing browser data or changing devices. Avoid entering sensitive financial information.

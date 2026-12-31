@@ -54,7 +54,6 @@
       border-bottom: 1px solid #7dd3fc38; backdrop-filter: blur(10px);
     }
     .brand { font-size: 20px; font-weight: 800; background: linear-gradient(90deg, #f8fafc, #7dd3fc, #d8b4fe); background-clip: text; color: transparent; }
-    .balance-pill { padding: 7px 11px; border: 1px solid #38bdf866; border-radius: 999px; color: #bae6fd; background: linear-gradient(135deg, #10b98138, #38bdf838); font-size: 13px; font-weight: 700; }
     .notice { margin: 12px 14px 0; padding: 11px 13px; border: 1px solid #fbbf2466; border-radius: 12px; background: #fbbf2414; color: #fde68a; font-size: 13px; line-height: 1.5; }
     .status { display: none; margin: 12px 14px 0; padding: 10px 12px; border-radius: 10px; font-size: 14px; }
     .status.inline { margin: 10px 0 0; font-weight: 700; }
@@ -85,38 +84,56 @@
     .hidden { display: none !important; }
     .summary-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
     .summary-card { min-width: 0; padding: 10px; border: 1px solid var(--border); border-radius: 11px; background: var(--card); }
-    .summary-card:nth-child(1) { border-color: #31d49a77; background: linear-gradient(145deg, #104b4266, var(--card)); }
-    .summary-card:nth-child(2) { border-color: #ff718b77; background: linear-gradient(145deg, #542a4266, var(--card)); }
-    .summary-card:nth-child(3) { border-color: #7c9aff77; background: linear-gradient(145deg, #293d6866, var(--card)); }
+    .summary-card.income-card { border-color: #31d49a77; background: linear-gradient(145deg, #104b4266, var(--card)); }
+    .summary-card.expense-card { border-color: #ff718b77; background: linear-gradient(145deg, #542a4266, var(--card)); }
+    .summary-card.balance-card { border-color: #7c9aff77; background: linear-gradient(145deg, #293d6866, var(--card)); }
     .summary-card .label { color: var(--muted); font-size: 12px; }
     .summary-card .value { margin-top: 4px; font-size: 15px; font-weight: 800; overflow-wrap: anywhere; }
+    .income-card .value { color: var(--green); }
+    .expense-card .value { color: var(--red); }
+    .balance-card .value { color: #93c5fd; }
     .progress { height: 9px; margin: 8px 0 5px; overflow: hidden; border-radius: 999px; background: #080d17; }
     .progress-fill { height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--green), var(--cyan)); }
     .progress-fill.warning { background: linear-gradient(90deg, #f59e0b, #fbbf24); }
     .progress-fill.over { background: linear-gradient(90deg, #f43f5e, var(--red)); }
-    .entry { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 8px; padding: 11px; border: 1px solid var(--border); border-radius: 11px; background: var(--card); }
-    .entry.duplicate { border-left: 4px solid var(--amber); }
+    .entry { display: block; position: relative; margin-top: 9px; padding: 11px 12px; border: 1px solid var(--border); border-radius: 12px; background: linear-gradient(145deg, #1a263b, var(--card)); }
+    .entry.duplicate { border-left: 4px solid var(--amber); padding-left: 9px; }
+    .entry-income { border-left: 4px solid var(--green); }
+    .entry-expense { border-left: 4px solid var(--red); }
+    .entry-transfer { border-left: 4px solid var(--purple); }
     .entry-main { min-width: 0; }
-    .entry-meta { margin-top: 4px; color: var(--muted); font-size: 12px; line-height: 1.45; overflow-wrap: anywhere; }
-    .entry-amount { white-space: nowrap; text-align: right; font-weight: 800; }
-    .badge { display: inline-block; margin-left: 5px; padding: 2px 7px; border-radius: 99px; font-size: 10px; font-weight: 700; text-transform: capitalize; }
+    .entry-topline { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
+    .entry-title-group { display: flex; align-items: center; gap: 6px; min-width: 0; flex: 1; }
+    .entry-title { min-width: 0; overflow: hidden; flex: 1 1 auto; color: var(--text); font-size: 14px; text-overflow: ellipsis; white-space: nowrap; }
+    .entry-meta { display: flex; align-items: center; gap: 7px; min-width: 0; margin-top: 6px; color: var(--muted); font-size: 11px; line-height: 1.35; }
+    .entry-account { min-width: 0; overflow: hidden; flex: 1; text-overflow: ellipsis; white-space: nowrap; }
+    .entry-separator { color: #64748b; }
+    .entry-date { flex: 0 0 auto; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .entry-extra { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; margin-top: 5px; }
+    .entry-note { min-width: 0; color: var(--muted); font-size: 12px; line-height: 1.4; overflow-wrap: anywhere; }
+    .entry-amount { white-space: nowrap; text-align: right; font-size: 13px; font-weight: 800; }
+    .badge { display: inline-block; flex: 0 0 auto; padding: 3px 7px; border-radius: 99px; font-size: 9px; font-weight: 800; line-height: 1.2; text-transform: capitalize; }
     .badge.expense { color: #fda4af; background: #fb718522; }
     .badge.income { color: #6ee7b7; background: #10b98126; }
     .badge.transfer { color: #e9d5ff; background: #a855f733; }
     .badge.duplicate-label { color: #fde68a; background: #fbbf2433; }
-    .small-action { margin-left: 8px; padding: 3px 0; border: 0; background: none; color: #7dd3fc; font-size: 12px; font-weight: 700; }
-    .small-action.delete { color: #fda4af; }
+    .transaction-actions { position: relative; flex: 0 0 auto; margin: 0; padding: 0; border: 0; background: transparent; }
+    .transaction-actions > summary { display: grid; width: 30px; height: 30px; padding: 0; place-items: center; border: 1px solid var(--border); border-radius: 8px; background: #202b40; color: var(--muted); font-size: 20px; line-height: 1; list-style: none; }
+    .transaction-actions > summary::-webkit-details-marker { display: none; }
+    .transaction-actions > summary:hover, .transaction-actions[open] > summary { border-color: var(--cyan); color: var(--text); }
+    .transaction-action-menu { position: absolute; top: calc(100% + 5px); right: 0; z-index: 5; min-width: 124px; padding: 4px; border: 1px solid var(--border); border-radius: 10px; background: #111827; box-shadow: 0 10px 24px #0009; }
+    .transaction-action-menu button { display: block; width: 100%; padding: 8px 9px; border: 0; border-radius: 6px; background: transparent; color: var(--text); font-size: 12px; font-weight: 700; text-align: left; }
+    .transaction-action-menu button:hover { background: #243452; }
+    .transaction-action-menu button.delete { color: #fda4af; }
     details { margin-top: 9px; padding: 10px 11px; border: 1px solid var(--border); border-radius: 11px; background: var(--card); }
     summary { cursor: pointer; color: #7dd3fc; font-weight: 700; font-size: 14px; }
-    .nav { position: fixed; z-index: 4; bottom: 0; left: 50%; transform: translateX(-50%); width: min(100%, 440px); height: 64px; display: grid; grid-template-columns: repeat(3, 1fr); background: #111827f5; border-top: 1px solid var(--border); }
-    .nav button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border: 0; background: transparent; color: var(--muted); font-weight: 700; }
+    .nav { position: fixed; z-index: 4; bottom: 0; left: 50%; transform: translateX(-50%); width: min(100%, 440px); height: 68px; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); background: #111827f5; border-top: 1px solid var(--border); }
+    .nav button { min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; border: 0; background: transparent; color: var(--muted); font-weight: 700; }
     .nav-icon { font-size: 19px; line-height: 1; }
+    .nav-label { font-size: 10px; white-space: nowrap; }
     .nav button.active { color: var(--cyan); background: linear-gradient(180deg, #38bdf822, transparent); }
-    .quick-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
-    .quick-link { min-height: 48px; justify-content: flex-start; color: var(--text); border: 1px solid var(--border); background: linear-gradient(135deg, #243452, #192237); }
-    .quick-link:nth-child(3n + 1) { border-color: #38d6d177; }
-    .quick-link:nth-child(3n + 2) { border-color: #bd7cff77; }
-    .quick-link:nth-child(3n) { border-color: #ffc85777; }
+    .tab-heading { margin: 15px 14px 5px; font-size: 20px; }
+    .tab-description { margin: 0 14px 10px; }
     .account-panel { border-color: #38d6d177; background: linear-gradient(145deg, #133b4b, #172033); }
     .sync-indicator { color: #a5b4cf; font-size: 13px; }
     .sync-indicator.synced { color: #6ee7b7; }
@@ -132,10 +149,6 @@
     .progress-fill.over { background: linear-gradient(90deg, #f43f5e, #fb7185); }
     .quick-entry { border-color: #38bdf866; }
     .quick-entry .button { min-width: 54px; }
-    .quick-amounts { margin: 8px 0; }
-    .cat-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 10px 0; }
-    .cat-tile { min-height: 64px; padding: 8px 4px; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 4px; border: 1px solid var(--border); border-radius: 12px; color: var(--text); background: var(--card); font-size: 12px; font-weight: 700; }
-    .cat-tile.selected { border-color: var(--cyan); background: linear-gradient(135deg, #38bdf83d, #a855f738); }
     .chart-panel { margin-bottom: 12px; }
     .chart-switch { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
     .chart-switch button.active-expense { background: linear-gradient(135deg, #2563eb, #06b6d4); color: white; }
@@ -169,7 +182,14 @@
       .summary-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
       .summary-card { padding: 8px 6px; }
       .summary-card .value { font-size: 13px; }
-      .quick-grid { grid-template-columns: 1fr 1fr; }
+      .nav { height: 64px; }
+      .nav-icon { font-size: 18px; }
+      .nav-label { font-size: 9px; }
+      .entry { padding: 10px; }
+      .entry-title { font-size: 13px; }
+      .entry-topline { gap: 6px; }
+      .entry-amount { font-size: 12px; }
+      .transaction-actions > summary { width: 28px; height: 28px; }
       .bar-row { grid-template-columns: 55px 1fr; }
       .bar-row .bar-total { grid-column: 2; text-align: right; }
       .goal-topup { grid-template-columns: minmax(0, 1fr) 82px 50px; }
@@ -183,7 +203,6 @@
   <div class="app">
     <header class="topbar">
       <div class="brand">Budget Tracker</div>
-      <div id="topBalance" class="balance-pill">Balance: Rs. 0.00</div>
     </header>
 
     <div id="storageNotice" class="notice">
@@ -236,47 +255,14 @@
     </section>
     <main id="trackerContent">
       <section id="homeTab">
-        <button id="editBudgetShortcut" class="alert-bar" type="button">
-          <span id="monthlyBudgetText"></span>
-          <div class="progress-track"><div id="monthlyBudgetProgress" class="progress-fill"></div></div>
-          <span class="small-muted">Tap to edit limit</span>
-        </button>
-        <div id="categoryBudgetSummary"></div>
-
-        <details class="panel accordion" id="searchPanel">
-          <summary>Search entries</summary>
-          <div class="grid-2" style="margin-top:10px;">
-            <div class="field-wrap">
-              <label class="field-label" for="searchEntries">Search</label>
-              <input id="searchEntries" class="field" placeholder="Month, date, category, account, or note">
-            </div>
-            <div class="field-wrap">
-              <label class="field-label" for="searchDateScope">Search scope</label>
-              <select id="searchDateScope" class="field">
-                <option value="all">All entries</option>
-                <option value="month">This month</option>
-              </select>
-            </div>
-          </div>
-          <button id="resetFilters" class="button neutral" type="button">Reset search and filters</button>
-        </details>
+        <h1 class="tab-heading">Overview</h1>
+        <p class="tab-description muted">Your income, expenses, balance, and latest activity.</p>
 
         <div class="panel">
-          <h2 class="panel-title">Overview</h2>
           <div class="summary-grid">
-            <div class="summary-card"><div class="label">Income</div><div id="totalIncome" class="value">Rs. 0.00</div></div>
-            <div class="summary-card"><div class="label">Expenses</div><div id="totalExpense" class="value">Rs. 0.00</div></div>
-            <div class="summary-card"><div class="label">Balance</div><div id="currentBalance" class="value">Rs. 0.00</div></div>
-          </div>
-          <details>
-            <summary>Account balances</summary>
-            <div id="accountBalances" class="muted"></div>
-          </details>
-          <div class="quick-grid" aria-label="Quick links">
-            <button class="button quick-link" data-tab-link="charts" type="button">📊 View charts</button>
-            <button class="button quick-link" data-tab-link="more" data-scroll="budgetPanel" type="button">🎯 Spending limits</button>
-            <button class="button quick-link" data-tab-link="more" data-scroll="goalsPanel" type="button">🌱 Savings goals</button>
-            <button class="button quick-link" data-tab-link="more" data-scroll="recurringPanel" type="button">🔁 Recurring entries</button>
+            <div class="summary-card income-card"><div class="label">Income</div><div id="totalIncome" class="value">Rs. 0.00</div></div>
+            <div class="summary-card expense-card"><div class="label">Expenses</div><div id="totalExpense" class="value">Rs. 0.00</div></div>
+            <div class="summary-card balance-card"><div class="label">Balance</div><div id="currentBalance" class="value">Rs. 0.00</div></div>
           </div>
         </div>
 
@@ -298,55 +284,47 @@
                 </select>
               </div>
               <div class="field-wrap">
-                <label class="field-label" for="transactionDate">Date</label>
-                <input id="transactionDate" class="field" type="date" required>
+                <label class="field-label" for="transactionAmount">Amount (Rs.)</label>
+                <input id="transactionAmount" class="field" type="number" min="0.01" step="0.01" inputmode="decimal" required>
               </div>
             </div>
-            <div class="grid-2">
+            <div class="field-wrap" id="categoryWrap">
+              <label class="field-label" for="transactionCategory">Category</label>
+              <select id="transactionCategory" class="field"></select>
+            </div>
+            <div class="field-wrap">
+              <label class="field-label" for="fromAccount">Account</label>
+              <select id="fromAccount" class="field"></select>
+            </div>
+            <div id="transferFields" class="hidden">
               <div class="field-wrap">
-                <label class="field-label" for="fromAccount">From account</label>
-                <select id="fromAccount" class="field"></select>
+                <label class="field-label" for="toAccount">Move to account</label>
+                <select id="toAccount" class="field"></select>
+              </div>
+            </div>
+            <details id="transactionAdvancedDetails" class="accordion">
+              <summary>Date, note, and other details</summary>
+              <div class="field-wrap" style="margin-top:10px;">
+                <label class="field-label" for="transactionDate">Date</label>
+                <input id="transactionDate" class="field" type="date" required>
               </div>
               <div id="fromTagWrap" class="field-wrap hidden">
                 <label class="field-label" for="fromTag">Account nickname (optional)</label>
                 <input id="fromTag" class="field" maxlength="40" placeholder="e.g. BOC">
               </div>
-            </div>
-            <div id="transferFields" class="hidden">
-              <div class="grid-2">
-                <div class="field-wrap">
-                  <label class="field-label" for="toAccount">Move to account</label>
-                  <select id="toAccount" class="field"></select>
-                </div>
-                <div id="toTagWrap" class="field-wrap hidden">
-                  <label class="field-label" for="toTag">Destination nickname</label>
-                  <input id="toTag" class="field" maxlength="40" placeholder="e.g. Savings account">
-                </div>
+              <div id="toTagWrap" class="field-wrap hidden">
+                <label class="field-label" for="toTag">Destination nickname (optional)</label>
+                <input id="toTag" class="field" maxlength="40" placeholder="e.g. Savings account">
               </div>
               <div id="goalSelectWrap" class="field-wrap hidden">
                 <label class="field-label" for="transactionGoal">Savings goal (optional)</label>
                 <select id="transactionGoal" class="field"></select>
               </div>
-            </div>
-            <div id="categoryWrap" class="field-wrap">
-              <span class="field-label">Category</span>
-              <div id="transactionCategoryTiles" class="cat-grid"></div>
-              <select id="transactionCategory" class="field hidden" aria-label="Category"></select>
-            </div>
-            <div class="field-wrap">
-              <label class="field-label" for="transactionAmount">Amount (Rs.)</label>
-              <input id="transactionAmount" class="field" type="number" min="0.01" step="0.01" inputmode="decimal" required>
-            </div>
-            <div class="grid-2 quick-amounts">
-              <button class="button neutral" data-add-amount="500" type="button">+500</button>
-              <button class="button neutral" data-add-amount="1000" type="button">+1,000</button>
-              <button class="button neutral" data-add-amount="2500" type="button">+2,500</button>
-              <button class="button neutral" data-add-amount="5000" type="button">+5,000</button>
-            </div>
-            <div class="field-wrap">
-              <label class="field-label" for="transactionNote">Note (optional)</label>
-              <input id="transactionNote" class="field" maxlength="200" placeholder="Add a note if useful">
-            </div>
+              <div class="field-wrap">
+                <label class="field-label" for="transactionNote">Note (optional)</label>
+                <input id="transactionNote" class="field" maxlength="200" placeholder="Add a note if useful">
+              </div>
+            </details>
             <div class="row">
               <button id="saveTransaction" class="button primary full" type="submit">Save transaction</button>
               <button id="cancelEdit" class="button neutral hidden" type="button">Cancel</button>
@@ -356,16 +334,31 @@
 
         <div class="panel">
           <div class="row between wrap">
-            <h2 class="panel-title">Transactions <span id="transactionCount"></span></h2>
+            <h2 class="panel-title">Recent transactions <span id="transactionCount"></span></h2>
           </div>
           <details class="accordion">
-            <summary>Filter transactions</summary>
+            <summary>Search and filter transactions</summary>
+            <div class="grid-2" style="margin-top:10px;">
+              <div class="field-wrap">
+                <label class="field-label" for="searchEntries">Search</label>
+                <input id="searchEntries" class="field" placeholder="Date, category, account, or note">
+              </div>
+              <div class="field-wrap">
+                <label class="field-label" for="searchDateScope">Search scope</label>
+                <select id="searchDateScope" class="field">
+                  <option value="all">All entries</option>
+                  <option value="month">This month</option>
+                </select>
+              </div>
+            </div>
             <div class="grid-2" style="margin-top:10px;">
               <div class="field-wrap"><label class="field-label" for="filterType">Type</label><select id="filterType" class="field"><option value="all">All types</option><option value="expense">Expenses</option><option value="income">Income</option><option value="transfer">Transfers</option></select></div>
               <div class="field-wrap"><label class="field-label" for="filterCategory">Category</label><select id="filterCategory" class="field"><option value="all">All categories</option></select></div>
             </div>
+            <button id="resetFilters" class="button neutral" type="button">Reset search and filters</button>
           </details>
           <div id="transactionList"></div>
+          <button id="toggleAllTransactions" class="button neutral full hidden" type="button">View all transactions</button>
           <div id="summaryReport" class="summary-card hidden" aria-live="polite"></div>
           <button id="copySummary" class="button green full hidden" type="button">Copy summary</button>
         </div>
@@ -375,7 +368,31 @@
         </div>
       </section>
 
+      <section id="accountsTab" class="hidden">
+        <h1 class="tab-heading">Accounts</h1>
+        <p class="tab-description muted">See your account balances and set the amounts you started with.</p>
+        <div class="panel">
+          <h2 class="panel-title">Account balances</h2>
+          <div id="accountBalances" class="account-summary-grid"></div>
+        </div>
+        <div class="panel" id="balancesPanel">
+          <h2 class="panel-title">Starting balances</h2>
+          <p class="muted">Enter what you had in each account when you started. Use a negative amount for card debt.</p>
+          <form id="openingBalancesForm">
+            <div class="grid-2">
+              <label class="field-wrap"><span class="field-label">Cash (Rs.)</span><input id="openingCash" class="field" type="number" step="0.01" required></label>
+              <label class="field-wrap"><span class="field-label">Bank (Rs.)</span><input id="openingBank" class="field" type="number" step="0.01" required></label>
+              <label class="field-wrap"><span class="field-label">Card / Wallet (Rs.)</span><input id="openingCard" class="field" type="number" step="0.01" required></label>
+              <label class="field-wrap"><span class="field-label">Savings (Rs.)</span><input id="openingSavings" class="field" type="number" step="0.01" required></label>
+            </div>
+            <button class="button primary full" type="submit">Save starting balances</button>
+          </form>
+        </div>
+      </section>
+
       <section id="chartsTab" class="hidden">
+        <h1 class="tab-heading">Charts</h1>
+        <p class="tab-description muted">Compare your income and expenses by category.</p>
         <div class="panel">
           <div class="chart-switch">
             <button id="expenseChartButton" class="button neutral active-expense" data-chart-type="expense" type="button">Expense Chart</button>
@@ -391,16 +408,22 @@
         </div>
       </section>
 
-      <section id="moreTab" class="hidden">
+      <section id="budgetsTab" class="hidden">
+        <h1 class="tab-heading">Spending limits</h1>
+        <p class="tab-description muted">Set monthly limits and check your progress.</p>
+        <button id="editBudgetShortcut" class="alert-bar" type="button">
+          <span id="monthlyBudgetText"></span>
+          <div class="progress-track"><div id="monthlyBudgetProgress" class="progress-fill"></div></div>
+          <span class="small-muted">Tap to edit limit</span>
+        </button>
         <div class="panel" id="budgetPanel">
-          <h1 class="panel-title">Monthly spending limit</h1>
+          <h2 class="panel-title">Monthly spending limit</h2>
           <p class="muted">Get a warning when your expenses approach this amount.</p>
           <form id="monthlyBudgetForm" class="row">
             <input id="monthlyBudgetInput" class="field" type="number" min="0.01" step="0.01" required>
             <button class="button primary" type="submit">Save</button>
           </form>
         </div>
-
         <div class="panel" id="categoryBudgetPanel">
           <h2 class="panel-title">Category spending limits</h2>
           <p class="muted">Set a monthly expense limit for a category. Existing limits update when you choose that category again.</p>
@@ -416,20 +439,34 @@
           </details>
           <div id="categoryBudgets"></div>
         </div>
+      </section>
 
-        <div class="panel" id="balancesPanel">
-          <h2 class="panel-title">Starting balances</h2>
-          <p class="muted">Enter what you had in each account when you started. Use a negative amount for card debt.</p>
-          <form id="openingBalancesForm">
-            <div class="grid-2">
-              <label class="field-wrap"><span class="field-label">Cash (Rs.)</span><input id="openingCash" class="field" type="number" step="0.01" required></label>
-              <label class="field-wrap"><span class="field-label">Bank (Rs.)</span><input id="openingBank" class="field" type="number" step="0.01" required></label>
-              <label class="field-wrap"><span class="field-label">Card / Wallet (Rs.)</span><input id="openingCard" class="field" type="number" step="0.01" required></label>
-              <label class="field-wrap"><span class="field-label">Savings (Rs.)</span><input id="openingSavings" class="field" type="number" step="0.01" required></label>
-            </div>
-            <button class="button primary full" type="submit">Save starting balances</button>
-          </form>
+      <section id="goalsTab" class="hidden">
+        <h1 class="tab-heading">Savings goals</h1>
+        <p class="tab-description muted">Set a target and track your progress.</p>
+        <div class="panel" id="goalsPanel">
+          <details id="goalFormDetails" class="accordion">
+            <summary>+ Add savings goal</summary>
+            <form id="goalForm" style="margin-top:10px;">
+              <input id="goalId" type="hidden">
+              <div class="grid-2">
+                <input id="goalTitle" class="field" maxlength="60" placeholder="Goal name" required>
+                <input id="goalTarget" class="field" type="number" min="0.01" step="0.01" placeholder="Target (Rs.)" required>
+              </div>
+              <input id="goalSaved" class="field" type="number" min="0" step="0.01" value="0" placeholder="Already saved (Rs.)" required>
+              <div class="row">
+                <button id="saveGoal" class="button primary" type="submit">Add goal</button>
+                <button id="cancelGoal" class="button neutral hidden" type="button">Cancel</button>
+              </div>
+            </form>
+          </details>
+          <div id="goalList"></div>
         </div>
+      </section>
+
+      <section id="moreTab" class="hidden">
+        <h1 class="tab-heading">More</h1>
+        <p class="tab-description muted">Manage categories, recurring entries, and backups.</p>
 
         <div class="panel" id="categoriesPanel">
           <h2 class="panel-title">Custom categories</h2>
@@ -471,26 +508,6 @@
           <div id="recurringList"></div>
         </div>
 
-        <div class="panel" id="goalsPanel">
-          <h2 class="panel-title">Savings goals</h2>
-          <details id="goalFormDetails" class="accordion">
-            <summary>+ Add savings goal</summary>
-            <form id="goalForm" style="margin-top:10px;">
-              <input id="goalId" type="hidden">
-              <div class="grid-2">
-                <input id="goalTitle" class="field" maxlength="60" placeholder="Goal name" required>
-                <input id="goalTarget" class="field" type="number" min="0.01" step="0.01" placeholder="Target (Rs.)" required>
-              </div>
-              <input id="goalSaved" class="field" type="number" min="0" step="0.01" value="0" placeholder="Already saved (Rs.)" required>
-              <div class="row">
-                <button id="saveGoal" class="button primary" type="submit">Add goal</button>
-                <button id="cancelGoal" class="button neutral hidden" type="button">Cancel</button>
-              </div>
-            </form>
-          </details>
-          <div id="goalList"></div>
-        </div>
-
         <div class="panel" id="backupPanel">
           <h2 class="panel-title">Save or restore your data</h2>
           <p class="muted">Your entries are saved automatically in this browser. If you sign in, they also sync to your account. Save a copy to move your data to another device or restore it if browser data is cleared.</p>
@@ -512,9 +529,12 @@
     </main>
   </div>
   <nav id="mainNav" class="nav" aria-label="Main navigation">
-    <button class="active" data-tab="home" type="button"><span class="nav-icon" aria-hidden="true">&#127968;</span>Home</button>
-    <button data-tab="charts" type="button"><span class="nav-icon" aria-hidden="true">&#128202;</span>Charts</button>
-    <button data-tab="more" type="button"><span class="nav-icon" aria-hidden="true">&#9881;&#65039;</span>More</button>
+    <button class="active" data-tab="home" type="button" aria-label="Home overview"><span class="nav-icon" aria-hidden="true">&#127968;</span><span class="nav-label">Home</span></button>
+    <button data-tab="accounts" type="button" aria-label="Account balances"><span class="nav-icon" aria-hidden="true">&#128179;</span><span class="nav-label">Accounts</span></button>
+    <button data-tab="charts" type="button" aria-label="Income and expense charts"><span class="nav-icon" aria-hidden="true">&#128202;</span><span class="nav-label">Charts</span></button>
+    <button data-tab="budgets" type="button" aria-label="Spending limits"><span class="nav-icon" aria-hidden="true">&#127919;</span><span class="nav-label">Budgets</span></button>
+    <button data-tab="goals" type="button" aria-label="Savings goals"><span class="nav-icon" aria-hidden="true">&#127793;</span><span class="nav-label">Goals</span></button>
+    <button data-tab="more" type="button" aria-label="More settings"><span class="nav-icon" aria-hidden="true">&#9881;&#65039;</span><span class="nav-label">More</span></button>
   </nav>
 </body>
 </html>

@@ -25,6 +25,7 @@
   };
 
   let state;
+  let showAllTransactions = false;
   let storageUnavailable = false;
   let statusTimer;
   let cloudClient = null;
@@ -543,23 +544,6 @@
     return state.expenseCategories;
   }
 
-  function renderCategoryTiles() {
-    const container = byId("transactionCategoryTiles");
-    container.replaceChildren();
-    const selected = byId("transactionCategory").value;
-    for (const category of categoriesFor(byId("transactionType").value)) {
-      const tile = element("button", undefined, `cat-tile${category.name === selected ? " selected" : ""}`);
-      tile.type = "button";
-      tile.append(element("span", category.icon || "⭐", "category-icon"));
-      tile.append(element("span", category.name));
-      tile.addEventListener("click", () => {
-        byId("transactionCategory").value = category.name;
-        renderCategoryTiles();
-      });
-      container.appendChild(tile);
-    }
-  }
-
   function renderAccountChoices() {
     const type = byId("transactionType").value;
     const fromItems = ACCOUNTS.filter((account) => type === "transfer" || type === "expense" || account !== "Savings")
@@ -574,7 +558,6 @@
     fillSelect(byId("transactionCategory"), categoriesFor(type).map((category) => ({
       value: category.name, label: `${category.icon || "*"} ${category.name}`
     })), selectedCategory);
-    renderCategoryTiles();
     updateTransferDetails();
   }
 
@@ -605,7 +588,6 @@
     ).reduce((sum, tx) => sum + Number(tx.amount), 0);
     const limit = Number(state.monthlyLimit);
     const percent = limit > 0 ? Math.min(100, monthExpenses / limit * 100) : 0;
-    byId("topBalance").textContent = `Balance: ${money(totalBalance)}`;
     byId("monthlyBudgetText").textContent =
       `${monthExpenses > limit ? "Over limit" : percent >= 80 ? "Near limit" : "On track"}: ${money(monthExpenses, 0)} / ${money(limit, 0)} this month`;
     const nearLimit = monthExpenses <= limit && percent >= 80;
@@ -634,35 +616,6 @@
       const card = element("div", undefined, `mini-card ${accountStyles[account]}`);
       card.append(element("div", account, "mini-label"), element("div", money(totals[account], 0), "mini-val"));
       accounts.appendChild(card);
-    }
-    const categorySummary = byId("categoryBudgetSummary");
-    categorySummary.replaceChildren();
-    const monthlyCategorySpend = new Map();
-    for (const tx of state.transactions) {
-      if (tx.type === "expense" && tx.date.startsWith(currentMonth())) {
-        monthlyCategorySpend.set(tx.category, (monthlyCategorySpend.get(tx.category) || 0) + Number(tx.amount));
-      }
-    }
-    const budgetEntries = Object.entries(state.categoryBudgets);
-    if (budgetEntries.length) {
-      const details = element("details", undefined, "accordion");
-      const summary = element("summary", `Category spending limits (${budgetEntries.length})`);
-      details.appendChild(summary);
-      for (const [category, categoryLimit] of budgetEntries) {
-        const spent = monthlyCategorySpend.get(category) || 0;
-        const row = element("div");
-        row.style.marginTop = "10px";
-        const line = element("div", `${category}: ${money(spent, 0)} / ${money(categoryLimit, 0)}`, "muted");
-        const bar = element("div", undefined, "progress");
-        const fill = element("div", undefined, "progress-fill");
-        const categoryPercent = categoryLimit > 0 ? Math.min(100, spent / categoryLimit * 100) : 0;
-        fill.style.width = `${categoryPercent}%`;
-        fill.classList.toggle("over", spent > categoryLimit);
-        bar.appendChild(fill);
-        row.append(line, bar);
-        details.appendChild(row);
-      }
-      categorySummary.appendChild(details);
     }
     renderFilters();
     renderTransactions();
@@ -734,28 +687,52 @@
       return fields.includes(search) || tx.date.startsWith(search);
     }).sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id));
     byId("transactionCount").textContent = `(${matches.length})`;
+    const showAllButton = byId("toggleAllTransactions");
+    showAllButton.classList.toggle("hidden", matches.length <= 5);
+    showAllButton.textContent = showAllTransactions ? "Show recent only" : "View all transactions";
     if (!matches.length) {
       appendEmpty(container, state.transactions.length ? "No entries match these filters." : "Your entries will appear here after you add one.");
       return;
     }
-    for (const tx of matches) {
-      const item = element("article", undefined, `entry${isDuplicate(tx, state.transactions) ? " duplicate" : ""}`);
+    const visibleMatches = showAllTransactions ? matches : matches.slice(0, 5);
+    for (const tx of visibleMatches) {
+      const duplicate = isDuplicate(tx, state.transactions);
+      const item = element("article", undefined, `entry entry-${tx.type}${duplicate ? " duplicate" : ""}`);
       const main = element("div", undefined, "entry-main");
-      const title = element("div", undefined);
-      title.append(element("strong", tx.category));
+      const title = element("div", undefined, "entry-title-group");
+      title.append(element("strong", tx.category, "entry-title"));
       title.append(element("span", tx.type, `badge ${tx.type}`));
-      if (isDuplicate(tx, state.transactions)) title.append(element("span", "Possible duplicate", "badge duplicate-label"));
-      const metadata = element("div", `${tx.type === "transfer" ? `${tx.account} → ${tx.toAccount}` : tx.account} • ${tx.date}${tx.note ? ` • ${tx.note}` : ""}`, "entry-meta");
-      main.append(title, metadata);
-      const side = element("div", undefined);
-      side.className = "entry-amount";
-      side.style.color = tx.type === "income" ? "var(--green)" : tx.type === "transfer" ? "#e9d5ff" : "var(--red)";
-      side.appendChild(element("div", `${tx.type === "income" ? "+" : tx.type === "transfer" ? "↔" : "−"} ${money(tx.amount)}`));
-      const actions = element("div", undefined, "actions");
-      actions.append(makeButton("Edit", "edit-transaction", tx.id));
-      actions.append(makeButton("Delete", "delete-transaction", tx.id, "small-action delete"));
-      side.appendChild(actions);
-      item.append(main, side);
+
+      const amount = element("div", `${tx.type === "income" ? "+" : tx.type === "transfer" ? "↔" : "−"} ${money(tx.amount)}`, "entry-amount");
+      amount.style.color = tx.type === "income" ? "var(--green)" : tx.type === "transfer" ? "#e9d5ff" : "var(--red)";
+      const actions = element("details", undefined, "transaction-actions");
+      const actionTrigger = element("summary", "⋮", "transaction-actions-trigger");
+      actionTrigger.setAttribute("aria-label", `Actions for ${tx.category}`);
+      const actionMenu = element("div", undefined, "transaction-action-menu");
+      actionMenu.append(
+        makeButton("Edit", "edit-transaction", tx.id, "transaction-menu-action"),
+        makeButton("Delete", "delete-transaction", tx.id, "transaction-menu-action delete")
+      );
+      actions.append(actionTrigger, actionMenu);
+
+      const topline = element("div", undefined, "entry-topline");
+      topline.append(title, amount);
+
+      const metadata = element("div", undefined, "entry-meta");
+      const date = element("time", tx.date, "entry-date");
+      date.dateTime = tx.date;
+      metadata.append(
+        element("span", tx.type === "transfer" ? `${tx.account} → ${tx.toAccount}` : tx.account, "entry-account"),
+        element("span", "•", "entry-separator"),
+        date,
+        actions
+      );
+      const extra = element("div", undefined, "entry-extra");
+      if (tx.note) extra.appendChild(element("span", tx.note, "entry-note"));
+      if (duplicate) extra.appendChild(element("span", "Possible duplicate", "badge duplicate-label"));
+      main.append(topline, metadata);
+      if (extra.hasChildNodes()) main.appendChild(extra);
+      item.appendChild(main);
       container.appendChild(item);
     }
   }
@@ -932,12 +909,16 @@
     renderSettings();
     renderAccountChoices();
     const params = new URLSearchParams(location.search);
-    const tab = ["home", "charts", "more"].includes(params.get("tab")) ? params.get("tab") : "home";
-    byId("homeTab").classList.toggle("hidden", tab !== "home");
-    byId("chartsTab").classList.toggle("hidden", tab !== "charts");
-    byId("moreTab").classList.toggle("hidden", tab !== "more");
+    const validTabs = ["home", "accounts", "charts", "budgets", "goals", "more"];
+    const tab = validTabs.includes(params.get("tab")) ? params.get("tab") : "home";
+    for (const name of validTabs) {
+      const section = byId(name === "more" ? "moreTab" : `${name}Tab`);
+      section.classList.toggle("hidden", name !== tab);
+    }
     document.querySelectorAll(".nav button").forEach((button) => {
       button.classList.toggle("active", button.dataset.tab === tab);
+      if (button.dataset.tab === tab) button.setAttribute("aria-current", "page");
+      else button.removeAttribute("aria-current");
     });
   }
 
@@ -953,6 +934,7 @@
     byId("transactionForm").reset();
     byId("transactionId").value = "";
     byId("transactionDate").value = localDate();
+    byId("transactionAdvancedDetails").open = false;
     byId("transactionGoal").value = "";
     byId("entryTitle").textContent = "Quick Entry";
     byId("saveTransaction").textContent = "Save transaction";
@@ -970,6 +952,7 @@
     const tx = state.transactions.find((item) => item.id === id);
     if (!tx) return showStatus("That transaction could not be found.", true);
     toggleQuickEntry(true);
+    byId("transactionAdvancedDetails").open = true;
     byId("transactionId").value = tx.id;
     byId("transactionType").value = tx.type;
     byId("transactionDate").value = tx.date;
@@ -1122,31 +1105,38 @@
     button.addEventListener("click", () => setTab(button.dataset.tab));
   });
   byId("editBudgetShortcut").addEventListener("click", () => {
-    setTab("more");
+    setTab("budgets");
     byId("monthlyBudgetInput").focus();
   });
   byId("toggleQuickEntry").addEventListener("click", () => {
     toggleQuickEntry(byId("transactionForm").classList.contains("hidden"));
   });
-  document.querySelectorAll("button[data-add-amount]").forEach((button) => {
-    button.addEventListener("click", () => {
-      const input = byId("transactionAmount");
-      input.value = String(Number(input.value || 0) + Number(button.dataset.addAmount));
-      input.focus();
-    });
-  });
   byId("transactionType").addEventListener("change", renderAccountChoices);
   byId("fromAccount").addEventListener("change", updateTransferDetails);
   byId("toAccount").addEventListener("change", updateTransferDetails);
-  byId("searchEntries").addEventListener("input", renderTransactions);
-  byId("searchDateScope").addEventListener("change", renderTransactions);
-  byId("filterType").addEventListener("change", renderTransactions);
-  byId("filterCategory").addEventListener("change", renderTransactions);
+  const renderFilteredTransactions = () => {
+    showAllTransactions = Boolean(
+      byId("searchEntries").value.trim() ||
+      byId("searchDateScope").value !== "all" ||
+      byId("filterType").value !== "all" ||
+      byId("filterCategory").value !== "all"
+    );
+    renderTransactions();
+  };
+  byId("searchEntries").addEventListener("input", renderFilteredTransactions);
+  byId("searchDateScope").addEventListener("change", renderFilteredTransactions);
+  byId("filterType").addEventListener("change", renderFilteredTransactions);
+  byId("filterCategory").addEventListener("change", renderFilteredTransactions);
   byId("resetFilters").addEventListener("click", () => {
     byId("searchEntries").value = "";
     byId("searchDateScope").value = "all";
     byId("filterType").value = "all";
     byId("filterCategory").value = "all";
+    showAllTransactions = false;
+    renderTransactions();
+  });
+  byId("toggleAllTransactions").addEventListener("click", () => {
+    showAllTransactions = !showAllTransactions;
     renderTransactions();
   });
   byId("chartType").addEventListener("change", renderCharts);
@@ -1158,7 +1148,11 @@
   });
   document.addEventListener("click", (event) => {
     const button = event.target.closest("button[data-action]");
-    if (button) handleAction(button);
+    if (button) {
+      const menu = button.closest("details.transaction-actions");
+      if (menu) menu.open = false;
+      handleAction(button);
+    }
   });
 
   byId("transactionForm").addEventListener("submit", (event) => {
