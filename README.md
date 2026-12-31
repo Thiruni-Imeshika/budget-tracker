@@ -30,7 +30,7 @@ The APK is written to `android/app/build/outputs/apk/debug/app-debug.apk`. Copy 
 
 - Add expenses, income, and transfers using the streamlined **Quick Entry** form.
 - Review recent transactions on **Home**, with income and expenses shown in distinct colors.
-- Manage account balances, spending limits, and savings goals in their own bottom-navigation tabs.
+- Manage account balances and bank details, spending limits, and savings goals in their own bottom-navigation tabs.
 - Manage custom categories, recurring entries, and data backups from **More**.
 - Review category charts, search and filter transactions, and export a summary or CSV.
 - CSV text cells are escaped to reduce spreadsheet formula-injection risk.
@@ -40,11 +40,11 @@ The APK is written to `android/app/build/outputs/apk/debug/app-debug.apk`. Copy 
 1. Open the [live Budget Tracker](https://thiruni-imeshika.github.io/budget-tracker/).
 2. On **Home**, select **+ Add** in **Quick Entry**. Choose expense, income, or transfer; enter the amount, category (when applicable), and account. Select **Save transaction**. For a transfer, choose a different destination account. Use **Date, note, and other details** for an earlier date or extra details.
 3. Recent transactions appear on **Home**. Select **View all transactions** to see the full list, or open **Search and filter transactions** to find entries. Use a transaction's three-dot menu to edit or delete it.
-4. Use **Accounts** to review account balances and update starting balances. Use **Budgets** to set a monthly limit or category limits; spending progress and warnings appear there.
+4. Use **Accounts** to review balances, add your bank name and account number, and update starting balances. The account number is masked in app labels; the full number is in its input field and backup data. Use **Budgets** to set a monthly limit or category limits; spending progress and warnings appear there.
 5. Use **Charts** to review expense or income by category. Use **Goals** to add and track savings goals. **More** contains custom categories, recurring entries, and data backups.
 6. To protect or move your data, go to **More → Save or restore your data → Save a copy**. To bring data back, choose **Restore a saved copy** and select a Budget Tracker backup file. Restoring replaces the data currently in that browser.
 
-The public website currently saves data in the browser you use; it does not automatically sync data to other devices. Save a backup before clearing browser data or changing devices. Avoid entering sensitive financial information.
+The public website saves data in the browser you use unless cloud sync is configured. Bank details are stored with your budget and included in backups; if cloud sync is enabled, they sync to Supabase. Only the last four account-number digits appear in account labels. Enter these details only if you are comfortable storing them in the browser or, when enabled, in your Supabase account. Save a backup before clearing browser data or changing devices.
 
 ## Free public deployment with GitHub Pages
 

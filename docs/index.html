@@ -375,6 +375,21 @@
           <h2 class="panel-title">Account balances</h2>
           <div id="accountBalances" class="account-summary-grid"></div>
         </div>
+        <div class="panel" id="bankDetailsPanel">
+          <h2 class="panel-title">Bank account details</h2>
+          <p class="muted">Add your bank name and account number once. Only the last four digits appear in account labels. These details are included in backups and sync to Supabase if cloud sync is enabled.</p>
+          <form id="bankDetailsForm">
+            <div class="field-wrap">
+              <label class="field-label" for="bankName">Bank name</label>
+              <input id="bankName" class="field" type="text" maxlength="80" autocomplete="off" placeholder="e.g. Bank of Ceylon">
+            </div>
+            <div class="field-wrap">
+              <label class="field-label" for="bankAccountNumber">Bank account number</label>
+              <input id="bankAccountNumber" class="field" type="text" inputmode="numeric" maxlength="34" autocomplete="off" placeholder="Enter account number">
+            </div>
+            <button class="button primary full" type="submit">Save bank details</button>
+          </form>
+        </div>
         <div class="panel" id="balancesPanel">
           <h2 class="panel-title">Starting balances</h2>
           <p class="muted">Enter what you had in each account when you started. Use a negative amount for card debt.</p>

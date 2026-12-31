@@ -16,6 +16,7 @@
   const DEFAULT_STATE = {
     transactions: [],
     openingBalances: { Cash: 0, Bank: 0, "Card/Wallet": 0, Savings: 0 },
+    bankDetails: { name: "", accountNumber: "" },
     monthlyLimit: 50000,
     expenseCategories: DEFAULT_EXPENSES,
     incomeCategories: DEFAULT_INCOME,
@@ -73,6 +74,11 @@
     if (!value || typeof value !== "object" || Array.isArray(value)) {
       throw new Error("The saved data is not a valid Budget Tracker backup.");
     }
+    if (value.bankDetails === undefined) {
+      const migrated = clone(DEFAULT_STATE);
+      Object.assign(migrated, value);
+      value = migrated;
+    }
     const requiredArrays = ["transactions", "expenseCategories", "incomeCategories", "recurringRules", "goals"];
     if (requiredArrays.some((key) => !Array.isArray(value[key]))) {
       throw new Error("The saved data is incomplete or has an unsupported version.");
@@ -83,6 +89,11 @@
         !Number.isFinite(Number(value.monthlyLimit)) || Number(value.monthlyLimit) <= 0 ||
         ACCOUNTS.some((account) => !Number.isFinite(Number(value.openingBalances[account])))) {
       throw new Error("The saved settings are incomplete or invalid.");
+    }
+    if (!value.bankDetails || typeof value.bankDetails !== "object" || Array.isArray(value.bankDetails) ||
+        typeof value.bankDetails.name !== "string" || value.bankDetails.name.length > 80 ||
+        typeof value.bankDetails.accountNumber !== "string" || value.bankDetails.accountNumber.length > 34) {
+      throw new Error("The saved bank details are invalid.");
     }
     for (const categories of [value.expenseCategories, value.incomeCategories]) {
       if (categories.some((category) => !category || typeof category.name !== "string" ||
@@ -499,6 +510,23 @@
     return ACCOUNTS.find((account) => label === account || label.startsWith(`${account} (`)) || label;
   }
 
+  function displayAccount(label) {
+    const base = baseAccount(label);
+    if (base === "Savings" && label.startsWith("Savings (Bank")) {
+      return `Savings (${displayAccount(label.slice("Savings (".length, -1))})`;
+    }
+    if (base !== "Bank") return label;
+    const nickname = label === base ? "" : label.slice(base.length + 2, -1).trim();
+    const name = state.bankDetails.name.trim();
+    const accountNumber = state.bankDetails.accountNumber.replace(/[^a-zA-Z0-9]/g, "");
+    const details = [
+      name,
+      nickname && nickname.toLowerCase() !== name.toLowerCase() ? nickname : "",
+      accountNumber ? `•••• ${accountNumber.slice(-4)}` : ""
+    ].filter(Boolean);
+    return details.length ? `Bank (${details.join(" · ")})` : "Bank";
+  }
+
   function accountWithSource(account, source) {
     if (account === "Savings") return `Savings (${source})`;
     return account;
@@ -547,9 +575,9 @@
   function renderAccountChoices() {
     const type = byId("transactionType").value;
     const fromItems = ACCOUNTS.filter((account) => type === "transfer" || type === "expense" || account !== "Savings")
-      .map((account) => ({ value: account, label: account }));
+      .map((account) => ({ value: account, label: displayAccount(account) }));
     fillSelect(byId("fromAccount"), fromItems, byId("fromAccount").value || "Cash");
-    fillSelect(byId("toAccount"), ACCOUNTS.map((account) => ({ value: account, label: account })),
+    fillSelect(byId("toAccount"), ACCOUNTS.map((account) => ({ value: account, label: displayAccount(account) })),
       byId("toAccount").value || "Savings");
     const isTransfer = type === "transfer";
     byId("transferFields").classList.toggle("hidden", !isTransfer);
@@ -614,7 +642,7 @@
     };
     for (const account of ACCOUNTS) {
       const card = element("div", undefined, `mini-card ${accountStyles[account]}`);
-      card.append(element("div", account, "mini-label"), element("div", money(totals[account], 0), "mini-val"));
+      card.append(element("div", displayAccount(account), "mini-label"), element("div", money(totals[account], 0), "mini-val"));
       accounts.appendChild(card);
     }
     renderFilters();
@@ -722,7 +750,9 @@
       const date = element("time", tx.date, "entry-date");
       date.dateTime = tx.date;
       metadata.append(
-        element("span", tx.type === "transfer" ? `${tx.account} → ${tx.toAccount}` : tx.account, "entry-account"),
+        element("span", tx.type === "transfer"
+          ? `${displayAccount(tx.account)} → ${displayAccount(tx.toAccount)}`
+          : displayAccount(tx.account), "entry-account"),
         element("span", "•", "entry-separator"),
         date,
         actions
@@ -826,7 +856,7 @@
       const row = element("div", undefined, "entry");
       const info = element("div", undefined, "entry-main");
       info.append(element("strong", `${rule.category} (${rule.type})`));
-      info.append(element("div", `Day ${rule.day} • ${rule.account} • ${money(rule.amount, 0)}${rule.note ? ` • ${rule.note}` : ""}`, "entry-meta"));
+      info.append(element("div", `Day ${rule.day} • ${displayAccount(rule.account)} • ${money(rule.amount, 0)}${rule.note ? ` • ${rule.note}` : ""}`, "entry-meta"));
       const actions = element("div", " ", "actions");
       actions.append(makeButton("Edit", "edit-recurring", rule.id));
       actions.append(makeButton("Delete", "delete-recurring", rule.id, "small-action delete"));
@@ -896,7 +926,10 @@
     byId("openingBank").value = state.openingBalances.Bank || 0;
     byId("openingCard").value = state.openingBalances["Card/Wallet"] || 0;
     byId("openingSavings").value = state.openingBalances.Savings || 0;
-    fillSelect(byId("recurringAccount"), ACCOUNTS.map((account) => ({ value: account, label: account })), "Bank");
+    byId("bankName").value = state.bankDetails.name;
+    byId("bankAccountNumber").value = state.bankDetails.accountNumber;
+    fillSelect(byId("recurringAccount"),
+      ACCOUNTS.map((account) => ({ value: account, label: displayAccount(account) })), "Bank");
     renderCategoryBudgets();
     renderCustomCategories();
     renderRecurring();
@@ -1233,6 +1266,19 @@
     }
     if (updateState((next) => { next.openingBalances = values; }, byId("openingBalancesForm"))) {
       showStatus("Starting balances saved.", false, byId("openingBalancesForm"));
+    }
+  });
+  byId("bankDetailsForm").addEventListener("submit", (event) => {
+    event.preventDefault();
+    const name = byId("bankName").value.trim();
+    const accountNumber = byId("bankAccountNumber").value.trim();
+    if (name.length > 80 || accountNumber.length > 34) {
+      return showStatus("Bank name and account number are too long.", true, byId("bankDetailsForm"));
+    }
+    if (updateState((next) => {
+      next.bankDetails = { name, accountNumber };
+    }, byId("bankDetailsForm"))) {
+      showStatus("Bank details saved.", false, byId("bankDetailsForm"));
     }
   });
   byId("categoryForm").addEventListener("submit", (event) => {
